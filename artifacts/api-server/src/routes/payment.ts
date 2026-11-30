@@ -8,6 +8,7 @@ import { priceCheckout, CheckoutError } from "../lib/catalog-pricing";
 import { CreatePaymentPreferenceBody } from "@workspace/api-zod";
 import { verifyMercadoPagoWebhookSignature } from "../lib/mercadopago-webhook";
 import { isFirstApproval } from "../lib/order-state";
+import { sendApprovedOrderEmails } from "../lib/order-notifications";
 
 const router: IRouter = Router();
 
@@ -261,10 +262,10 @@ router.post("/webhook", async (req, res) => {
     await db.transaction(async tx => {
       const [order] = await tx.select().from(ordersTable).where(eq(ordersTable.id, orderId)).for("update");
       if (!order) throw new Error("Payment references an unknown order");
-      if (order.status === "approved") return;
       if (payment.currency_id !== "CLP" || Number(payment.transaction_amount) !== order.totalAmount) {
         throw new Error("Payment amount or currency does not match the order");
       }
+      if (order.status === "approved") return;
       if (isFirstApproval(order.status, status)) {
         const orderItems = order.items as { productId: string; size: string; quantity: number }[];
         await deductStock(tx, orderItems);
@@ -279,6 +280,13 @@ router.post("/webhook", async (req, res) => {
         updatedAt: new Date(),
       }).where(eq(ordersTable.id, orderId));
     });
+
+    if (status === "approved") {
+      const [approvedOrder] = await db.select().from(ordersTable).where(eq(ordersTable.id, orderId));
+      if (approvedOrder?.status === "approved") {
+        await sendApprovedOrderEmails(approvedOrder);
+      }
+    }
 
     res.status(200).json({ received: true });
   } catch (err) {
