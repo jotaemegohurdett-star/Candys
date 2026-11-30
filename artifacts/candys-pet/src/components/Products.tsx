@@ -32,7 +32,7 @@ const LOCAL_IMAGES: Record<string, string> = {
 const HIDDEN_PRODUCT_IDS = new Set(['p1', 'p6']);
 
 const SIZE_INFO: Record<string, string> = {
-  M: 'Desde 2 meses · hasta 3,5 kg',
+  M: 'Desde 2 meses · hasta 4 kg',
   L: 'Hasta 10 kg · caben 2 perritos 🐾🐾',
 };
 
@@ -61,7 +61,7 @@ const KNOWN_PRODUCTS = [
       'Forro interior algodón transpirable',
       'Correa ajustable acolchada',
       'Paseos cotidianos: útil en lugares con mucha gente, transporte público o cuando tu mascota se cansa de caminar',
-      'Talla M: desde 2 meses hasta 3,5 kg',
+      'Talla M: desde 2 meses hasta 4 kg',
       'Talla L: hasta 10 kg — caben 2 perritos',
     ],
   },
@@ -83,7 +83,7 @@ const KNOWN_PRODUCTS = [
       'Forro interior algodón transpirable',
       'Correa ajustable acolchada',
       'Paseos cotidianos: útil en lugares con mucha gente, transporte público o cuando tu mascota se cansa de caminar',
-      'Talla M: desde 2 meses hasta 3,5 kg',
+      'Talla M: desde 2 meses hasta 4 kg',
       'Talla L: hasta 10 kg — caben 2 perritos',
     ],
   },
@@ -104,7 +104,7 @@ const KNOWN_PRODUCTS = [
       'Correa reforzada extra larga',
       'Tela algodón transpirable zona mascota',
       'Paseos cotidianos: útil en lugares con mucha gente, transporte público o cuando tu mascota se cansa de caminar',
-      'Talla M: desde 2 meses hasta 3,5 kg',
+      'Talla M: desde 2 meses hasta 4 kg',
       'Talla L: hasta 10 kg — caben 2 perritos',
     ],
   },
@@ -119,7 +119,7 @@ const DEFAULT_FEATURES = [
   'Hecho a mano en Chile 🇨🇱',
   'Gancho de seguridad interior',
   'Ideal para perritos senior o con discapacidad',
-  'Talla M: desde 2 meses hasta 3,5 kg',
+  'Talla M: desde 2 meses hasta 4 kg',
   'Talla L: hasta 10 kg — caben 2 perritos',
 ];
 

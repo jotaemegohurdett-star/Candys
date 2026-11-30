@@ -30,7 +30,7 @@ export const PRODUCT_SEO: Record<string, ProductSeo> = {
       'Tela semi elastizada, suave y liviana',
       'Repelente a lloviznas y para todas las temporadas',
       'Forro interior de algodón transpirable',
-      'Talla M hasta 3,5 kg y talla L hasta 10 kg',
+      'Talla M hasta 4 kg y talla L hasta 10 kg',
     ],
   },
   unisex: {

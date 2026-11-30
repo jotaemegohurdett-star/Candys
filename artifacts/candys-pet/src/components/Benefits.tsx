@@ -81,7 +81,7 @@ const sizes = [
     talla: 'M',
     precio: '$15.990',
     desc: 'Pequeños y Cachorros',
-    detail: 'Hasta 3,5 kg · A partir de 2 meses · Ideal para razas mini',
+    detail: 'Hasta 4 kg · A partir de 2 meses · Ideal para razas mini',
     color: '#e879a0',
     bg: 'rgba(232,121,160,0.07)',
     border: 'rgba(232,121,160,0.2)',

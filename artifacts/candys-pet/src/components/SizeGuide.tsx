@@ -9,7 +9,7 @@ const sizes = [
   {
     label: 'M',
     name: 'Mediano',
-    weight: 'hasta 3,5 kg · desde 2 meses',
+    weight: 'hasta 4 kg · desde 2 meses',
     length: '20 – 40 cm',
     tubular: '1,10 m',
     breeds: 'Chihuahua, Yorkshire Terrier, Poodle, Maltés, Bichón Frisé, Gatos',
