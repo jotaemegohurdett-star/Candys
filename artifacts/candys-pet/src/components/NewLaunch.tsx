@@ -8,7 +8,6 @@ import lifestylePink from '@assets/IMG-20261004-WA0018_1791149720799.jpg';
 import lifestyleGray from '@assets/IMG-20261004-WA0016_1791149720822.jpg';
 import lifestyleBlack from '@assets/IMG-20261004-WA0019_1791149720742.jpg';
 import lifestyleYellow from '@assets/IMG-20261004-WA0020_1791149720657.jpg';
-import { useCatalog } from '../hooks/useCatalog';
 import { waLink } from '../lib/constants';
 import {
   addAudioUnlockListener,
@@ -30,14 +29,15 @@ const lifestylePhotos = [
   { src: lifestyleYellow, alt: 'Perro viajando en portamascotas negro con una chaqueta amarilla' },
 ];
 
+const HOMEPAGE_LAUNCH_PRICES = { M: 18_990, L: 20_990 };
+
 export function NewLaunch() {
-  const { catalog } = useCatalog();
   const videoRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const audioAnimationRef = useRef<number | null>(null);
 
-  const priceM = catalog.prices.price_p25_m ?? 22999;
-  const priceL = catalog.prices.price_p25_l ?? 24990;
+  const priceM = HOMEPAGE_LAUNCH_PRICES.M;
+  const priceL = HOMEPAGE_LAUNCH_PRICES.L;
 
   useEffect(() => {
     const video = videoRef.current;
