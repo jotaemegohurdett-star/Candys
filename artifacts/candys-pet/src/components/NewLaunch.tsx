@@ -173,7 +173,7 @@ export function NewLaunch() {
                   <span className="text-xs font-semibold uppercase tracking-[0.2em] text-white/55">Talla M</span>
                   <span className="font-heading text-2xl text-white sm:text-3xl">{formatPrice(priceM)}</span>
                 </div>
-                <p className="mt-3 text-sm leading-5 text-white/65">Desde los 2 meses<br />y hasta 3,5 kg</p>
+                <p className="mt-3 text-sm leading-5 text-white/65">Desde los 2 meses<br />y hasta 4 kg</p>
               </div>
               <div className="rounded-2xl border border-[hsl(340_84%_65%/0.5)] bg-[hsl(340_84%_50%/0.11)] p-4 sm:p-5">
                 <div className="flex items-baseline justify-between gap-2">
