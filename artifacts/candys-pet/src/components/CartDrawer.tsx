@@ -10,6 +10,22 @@ const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 type PaymentMethod = 'mercadopago' | 'transfer' | 'presencial';
 
+function getMercadoPagoCheckoutUrl(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  try {
+    const url = new URL(value);
+    const hostname = url.hostname.toLowerCase();
+    const isMercadoPagoHost =
+      hostname === 'mercadopago.cl' ||
+      hostname.endsWith('.mercadopago.cl') ||
+      hostname === 'mercadopago.com' ||
+      hostname.endsWith('.mercadopago.com');
+    return url.protocol === 'https:' && isMercadoPagoHost ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 const METHODS: { id: PaymentMethod; icon: React.ReactNode; label: string; sub: string }[] = [
   {
     id: 'mercadopago',
@@ -53,6 +69,7 @@ export function CartDrawer() {
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('mercadopago');
   const [loadingMp, setLoadingMp] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [wantsShipping, setWantsShipping] = useState(false);
   const [shippingProvider, setShippingProvider] = useState<ShippingProviderId>('blue-express');
   const [customer, setCustomer] = useState({ name: '', email: '', phone: '' });
@@ -67,6 +84,7 @@ export function CartDrawer() {
 
   const handleSetPaymentMethod = (m: PaymentMethod) => {
     setPaymentMethod(m);
+    setCheckoutError(null);
     if (m === 'presencial') setWantsShipping(false);
   };
 
@@ -104,6 +122,7 @@ export function CartDrawer() {
   );
 
   const handleMpCheckout = useCallback(async () => {
+    setCheckoutError(null);
     if (customer.name.trim().length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email.trim()) || customer.phone.replace(/\D/g, '').length < 8) {
       toast.error('Completa nombre, correo y teléfono antes de pagar.');
       return;
@@ -149,13 +168,18 @@ export function CartDrawer() {
         }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({})) as {
+        error?: string;
+        message?: string;
+        init_point?: unknown;
+        items?: { productId: string; size?: string; unit_price: number }[];
+      };
 
       if (!res.ok) {
         if (data.error === 'MP_NOT_CONFIGURED') {
-          window.open(buildWaLink('mercadopago'), '_blank');
-          closeCart();
-          toast.info('MercadoPago aún no está activado. Te redirigimos a WhatsApp para coordinar.');
+          const message = 'Mercado Pago no está activado. Tu carrito sigue guardado; intenta más tarde o coordina por WhatsApp.';
+          setCheckoutError(message);
+          toast.error(message);
           return;
         }
         if (data.error === 'OUT_OF_STOCK') {
@@ -163,7 +187,7 @@ export function CartDrawer() {
           return;
         }
         if (data.error === 'PRICE_CHANGED') {
-          updatePrices(data.items);
+          if (Array.isArray(data.items)) updatePrices(data.items);
           toast.info(data.message, { duration: 6000 });
           return;
         }
@@ -171,20 +195,25 @@ export function CartDrawer() {
           toast.error(data.message ?? 'Hay un producto no disponible en el carrito. Revísalo antes de pagar.');
           return;
         }
-        throw new Error(data.message ?? 'Error desconocido');
+        throw new Error(data.message ?? `No se pudo crear el enlace de pago (HTTP ${res.status}). Tu carrito sigue guardado.`);
       }
 
-      // Redirect to MercadoPago Checkout Pro
-      window.location.href = data.init_point as string;
+      const checkoutUrl = getMercadoPagoCheckoutUrl(data.init_point);
+      if (!checkoutUrl) {
+        throw new Error('Mercado Pago no devolvió un enlace de pago válido. No se inició el pago.');
+      }
+      window.location.assign(checkoutUrl);
     } catch (err) {
       console.error('MP checkout error:', err);
-      toast.error('No se pudo iniciar el pago. Redirigiendo a WhatsApp…');
-      window.open(buildWaLink('mercadopago'), '_blank');
-      closeCart();
+      const message = err instanceof Error
+        ? err.message
+        : 'No se pudo iniciar el pago. Tu carrito sigue guardado; vuelve a intentarlo.';
+      setCheckoutError(message);
+      toast.error(message);
     } finally {
       setLoadingMp(false);
     }
-  }, [items, buildWaLink, closeCart, updatePrices, shippingRequested, shippingCost, shippingProvider, customer, delivery]);
+  }, [items, updatePrices, shippingRequested, shippingCost, shippingProvider, customer, delivery]);
 
   return (
     <>
@@ -209,7 +238,7 @@ export function CartDrawer() {
               className="fixed top-0 right-0 h-[100dvh] w-full sm:w-[420px] bg-background z-[101] shadow-2xl flex flex-col border-l border-border"
             >
               {/* Header */}
-              <div className="p-6 flex items-center justify-between border-b border-border bg-white">
+              <div className="shrink-0 p-6 flex items-center justify-between border-b border-border bg-white">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center">
                     <ShoppingBag className="w-5 h-5" />
@@ -224,8 +253,12 @@ export function CartDrawer() {
                 </button>
               </div>
 
-              {/* Items */}
-              <div className="flex-1 overflow-y-auto p-5 bg-muted/30 space-y-3">
+              {/* Scroll the cart and all checkout controls together on short mobile screens. */}
+              <div
+                className="flex-1 min-h-0 overflow-y-auto overscroll-contain"
+                style={{ WebkitOverflowScrolling: 'touch', paddingBottom: 'calc(env(safe-area-inset-bottom) + 1rem)' }}
+              >
+                <div className="p-5 bg-muted/30 space-y-3">
                 {items.length === 0 ? (
                   <div className="h-full flex flex-col items-center justify-center text-center opacity-70">
                     <ShoppingBag className="w-16 h-16 text-muted-foreground mb-4 opacity-50" />
@@ -300,13 +333,13 @@ export function CartDrawer() {
                     </div>
                   ))
                 )}
-              </div>
+                </div>
 
-              {/* Checkout panel */}
-              {items.length > 0 && (
-                <div className="p-5 bg-white border-t border-border shadow-[0_-10px_20px_rgba(0,0,0,0.03)] space-y-4">
+                {/* Checkout panel */}
+                {items.length > 0 && (
+                  <div className="p-5 bg-white border-t border-border shadow-[0_-10px_20px_rgba(0,0,0,0.03)] space-y-4">
                   {paymentMethod === 'mercadopago' && (
-                    <div className="max-h-56 overflow-y-auto rounded-xl border border-border/60 bg-muted/20 p-3">
+                    <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
                       <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">Datos del comprador</p>
                       <div className="grid gap-2">
                         <input aria-label="Nombre completo" autoComplete="name" maxLength={120} value={customer.name} onChange={e => setCustomer(v => ({ ...v, name: e.target.value }))} placeholder="Nombre completo" className="rounded-lg border border-border bg-white px-3 py-2 text-sm" />
@@ -434,7 +467,9 @@ export function CartDrawer() {
                       {METHODS.map((m) => (
                         <button
                           key={m.id}
+                          type="button"
                           onClick={() => handleSetPaymentMethod(m.id)}
+                          aria-pressed={paymentMethod === m.id}
                           className={`flex flex-col items-center gap-1.5 p-3 rounded-2xl border-2 transition-all text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                             paymentMethod === m.id
                               ? 'border-primary bg-primary/5 text-primary'
@@ -455,6 +490,19 @@ export function CartDrawer() {
                   </div>
 
                   {/* CTA */}
+                  {checkoutError && (
+                    <div role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                      <p>{checkoutError}</p>
+                      <a
+                        href={buildWaLink('mercadopago')}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-2 inline-flex min-h-10 items-center font-semibold underline underline-offset-2"
+                      >
+                        Coordinar por WhatsApp
+                      </a>
+                    </div>
+                  )}
                   {paymentMethod === 'mercadopago' ? (
                     <button
                       onClick={handleMpCheckout}
@@ -495,8 +543,9 @@ export function CartDrawer() {
                       )}
                     </a>
                   )}
-                </div>
-              )}
+                  </div>
+                )}
+              </div>
             </motion.div>
           </>
         )}

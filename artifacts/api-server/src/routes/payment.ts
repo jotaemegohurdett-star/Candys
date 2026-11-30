@@ -140,7 +140,11 @@ router.post("/preference", async (req, res) => {
       },
     });
 
-    await db.update(ordersTable).set({ mpPreferenceId: result.id ?? "" }).where(eq(ordersTable.id, orderId));
+    if (typeof result.id !== "string" || !result.id || typeof result.init_point !== "string" || !result.init_point) {
+      throw new Error("Mercado Pago did not return a usable checkout URL");
+    }
+
+    await db.update(ordersTable).set({ mpPreferenceId: result.id }).where(eq(ordersTable.id, orderId));
 
     logger.info({ orderId, preference_id: result.id }, "Order created, preference ready");
 
