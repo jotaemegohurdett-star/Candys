@@ -11,6 +11,32 @@ import { isFirstApproval } from "../lib/order-state";
 
 const router: IRouter = Router();
 
+function normalizeCheckoutPayload(input: unknown): unknown {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return input;
+  const body = input as Record<string, unknown>;
+  const trimFields = (value: unknown, fields: string[], uppercaseFields: string[] = []) => {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+    const record = value as Record<string, unknown>;
+    const normalized = { ...record };
+    for (const field of fields) {
+      if (typeof normalized[field] === "string") {
+        const text = (normalized[field] as string).trim();
+        normalized[field] = uppercaseFields.includes(field) ? text.toUpperCase() : text;
+      }
+    }
+    return normalized;
+  };
+
+  return {
+    ...body,
+    items: Array.isArray(body.items)
+      ? body.items.map(item => trimFields(item, ["productId", "title", "color", "size"], ["size"]))
+      : body.items,
+    customer: trimFields(body.customer, ["name", "email", "phone"]),
+    fulfillment: trimFields(body.fulfillment, ["provider", "recipient", "address", "comuna", "region", "instructions"]),
+  };
+}
+
 function isStockManagedProduct(productId: string): boolean {
   return productId !== "shipping" && !productId.startsWith("custom-");
 }
@@ -62,9 +88,16 @@ router.post("/preference", async (req, res) => {
     return;
   }
 
-  const parsed = CreatePaymentPreferenceBody.safeParse(req.body);
+  const parsed = CreatePaymentPreferenceBody.safeParse(normalizeCheckoutPayload(req.body));
   if (!parsed.success) {
-    res.status(400).json({ error: "INVALID_ITEMS", message: "Revisa los productos y cantidades del carrito." }); return;
+    const invalidFields = [...new Set(parsed.error.issues.map(issue => issue.path.map(String).join(".")))];
+    logger.warn({ invalidFields }, "Checkout payload validation failed");
+    res.status(400).json({
+      error: "INVALID_ITEMS",
+      message: "Revisa los datos de compra, los productos y el despacho.",
+      invalidFields,
+    });
+    return;
   }
   const { items, customer, fulfillment } = parsed.data;
   if (fulfillment.method === "shipping" &&

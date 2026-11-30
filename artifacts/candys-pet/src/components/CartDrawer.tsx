@@ -139,13 +139,13 @@ export function CartDrawer() {
         body: JSON.stringify({
           items: [
             ...items.map((item) => ({
-              productId: item.productId,
-              title: [item.name, item.size && `Talla ${item.size}`, item.color].filter(Boolean).join(' · '),
-              quantity: item.quantity,
-              unit_price: item.price,
+              productId: String(item.productId ?? '').trim(),
+              title: [item.name, item.size && `Talla ${item.size.trim()}`, item.color?.trim()].filter(Boolean).join(' · ').trim(),
+              quantity: Number(item.quantity),
+              unit_price: Number(item.price),
               currency_id: 'CLP',
-              size: item.size ?? 'M',
-              color: item.color,
+              size: item.size?.trim().toUpperCase() ?? 'M',
+              color: item.color?.trim() || undefined,
             })),
             ...(shippingRequested ? [{
               productId: 'shipping',
@@ -155,7 +155,11 @@ export function CartDrawer() {
               currency_id: 'CLP',
             }] : []),
           ],
-          customer,
+          customer: {
+            name: customer.name.trim(),
+            email: customer.email.trim().toLowerCase(),
+            phone: customer.phone.trim(),
+          },
           fulfillment: {
             method: shippingRequested ? 'shipping' : 'pickup',
             provider: shippingRequested ? SHIPPING_PROVIDERS.find((option) => option.id === shippingProvider)?.name : undefined,
@@ -192,7 +196,12 @@ export function CartDrawer() {
           return;
         }
         if (res.status === 400) {
-          toast.error(data.message ?? 'Hay un producto no disponible en el carrito. Revísalo antes de pagar.');
+          const invalidFields = Array.isArray(data.invalidFields) && data.invalidFields.length
+            ? ` Campos: ${data.invalidFields.join(', ')}.`
+            : '';
+          const message = `${data.message ?? 'Revisa los datos del pedido antes de pagar.'}${invalidFields}`;
+          setCheckoutError(message);
+          toast.error(message);
           return;
         }
         throw new Error(data.message ?? `No se pudo crear el enlace de pago (HTTP ${res.status}). Tu carrito sigue guardado.`);
