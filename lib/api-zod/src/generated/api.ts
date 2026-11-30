@@ -116,7 +116,7 @@ export const createPaymentPreferenceBodyCustomerNameMax = 120;
 export const createPaymentPreferenceBodyCustomerEmailMax = 254;
 
 
-export const createPaymentPreferenceBodyCustomerEmailRegExp = new RegExp('^[^\\\\s@]+@[^\\\\s@]+\\\\.[^\\\\s@]+$');
+export const createPaymentPreferenceBodyCustomerEmailRegExp = new RegExp('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
 export const createPaymentPreferenceBodyCustomerPhoneMin = 8;
 export const createPaymentPreferenceBodyCustomerPhoneMax = 30;
 

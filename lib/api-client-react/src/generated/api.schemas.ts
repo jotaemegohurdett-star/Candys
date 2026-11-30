@@ -95,7 +95,7 @@ export interface CheckoutCustomer {
   name: string;
   /**
      * @maxLength 254
-     * @pattern ^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$
+     * @pattern ^[^\s@]+@[^\s@]+\.[^\s@]+$
      */
   email: string;
   /**
