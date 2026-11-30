@@ -222,7 +222,7 @@ components:
         value: { type: string, minLength: 1 }
     CheckoutInput:
       type: object
-      required: [items, back_url]
+      required: [items, customer, fulfillment]
       properties:
         items:
           type: array
@@ -230,7 +230,28 @@ components:
           maxItems: 100
           items:
             $ref: "#/components/schemas/CheckoutItem"
-        back_url: { type: string, pattern: '^https?://' }
+        customer:
+          $ref: "#/components/schemas/CheckoutCustomer"
+        fulfillment:
+          $ref: "#/components/schemas/CheckoutFulfillment"
+    CheckoutCustomer:
+      type: object
+      required: [name, email, phone]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 120 }
+        email: { type: string, pattern: '^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$', maxLength: 254 }
+        phone: { type: string, minLength: 8, maxLength: 30 }
+    CheckoutFulfillment:
+      type: object
+      required: [method]
+      properties:
+        method: { type: string, enum: [shipping, pickup] }
+        provider: { type: string, maxLength: 80 }
+        recipient: { type: string, maxLength: 120 }
+        address: { type: string, maxLength: 240 }
+        comuna: { type: string, maxLength: 120 }
+        region: { type: string, maxLength: 120 }
+        instructions: { type: string, maxLength: 500 }
     CheckoutItem:
       type: object
       required: [productId, title, quantity]

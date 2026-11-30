@@ -5,6 +5,8 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { CheckoutCustomer } from './checkoutCustomer';
+import type { CheckoutFulfillment } from './checkoutFulfillment';
 import type { CheckoutItem } from './checkoutItem';
 
 export interface CheckoutInput {
@@ -13,6 +15,6 @@ export interface CheckoutInput {
      * @maxItems 100
      */
   items: CheckoutItem[];
-  /** @pattern ^https?:// */
-  back_url: string;
+  customer: CheckoutCustomer;
+  fulfillment: CheckoutFulfillment;
 }

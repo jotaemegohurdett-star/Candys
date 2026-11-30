@@ -110,7 +110,28 @@ export const createPaymentPreferenceBodyItemsItemUnitPriceMin = 0;
 
 export const createPaymentPreferenceBodyItemsMax = 100;
 
-export const createPaymentPreferenceBodyBackUrlRegExp = new RegExp('^https?:/');
+export const createPaymentPreferenceBodyCustomerNameMin = 2;
+export const createPaymentPreferenceBodyCustomerNameMax = 120;
+
+export const createPaymentPreferenceBodyCustomerEmailMax = 254;
+
+
+export const createPaymentPreferenceBodyCustomerEmailRegExp = new RegExp('^[^\\\\s@]+@[^\\\\s@]+\\\\.[^\\\\s@]+$');
+export const createPaymentPreferenceBodyCustomerPhoneMin = 8;
+export const createPaymentPreferenceBodyCustomerPhoneMax = 30;
+
+export const createPaymentPreferenceBodyFulfillmentProviderMax = 80;
+
+export const createPaymentPreferenceBodyFulfillmentRecipientMax = 120;
+
+export const createPaymentPreferenceBodyFulfillmentAddressMax = 240;
+
+export const createPaymentPreferenceBodyFulfillmentComunaMax = 120;
+
+export const createPaymentPreferenceBodyFulfillmentRegionMax = 120;
+
+export const createPaymentPreferenceBodyFulfillmentInstructionsMax = 500;
+
 
 
 export const CreatePaymentPreferenceBody = zod.object({
@@ -123,7 +144,20 @@ export const CreatePaymentPreferenceBody = zod.object({
   "unit_price": zod.number().min(createPaymentPreferenceBodyItemsItemUnitPriceMin).optional(),
   "currency_id": zod.string().optional()
 })).min(1).max(createPaymentPreferenceBodyItemsMax),
-  "back_url": zod.string().regex(createPaymentPreferenceBodyBackUrlRegExp)
+  "customer": zod.object({
+  "name": zod.string().min(createPaymentPreferenceBodyCustomerNameMin).max(createPaymentPreferenceBodyCustomerNameMax),
+  "email": zod.string().max(createPaymentPreferenceBodyCustomerEmailMax).regex(createPaymentPreferenceBodyCustomerEmailRegExp),
+  "phone": zod.string().min(createPaymentPreferenceBodyCustomerPhoneMin).max(createPaymentPreferenceBodyCustomerPhoneMax)
+}),
+  "fulfillment": zod.object({
+  "method": zod.enum(['shipping', 'pickup']),
+  "provider": zod.string().max(createPaymentPreferenceBodyFulfillmentProviderMax).optional(),
+  "recipient": zod.string().max(createPaymentPreferenceBodyFulfillmentRecipientMax).optional(),
+  "address": zod.string().max(createPaymentPreferenceBodyFulfillmentAddressMax).optional(),
+  "comuna": zod.string().max(createPaymentPreferenceBodyFulfillmentComunaMax).optional(),
+  "region": zod.string().max(createPaymentPreferenceBodyFulfillmentRegionMax).optional(),
+  "instructions": zod.string().max(createPaymentPreferenceBodyFulfillmentInstructionsMax).optional()
+})
 })
 
 export const CreatePaymentPreferenceResponse = zod.unknown()

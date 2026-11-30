@@ -87,14 +87,56 @@ export interface CheckoutItem {
   currency_id?: string;
 }
 
+export interface CheckoutCustomer {
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  name: string;
+  /**
+     * @maxLength 254
+     * @pattern ^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$
+     */
+  email: string;
+  /**
+     * @minLength 8
+     * @maxLength 30
+     */
+  phone: string;
+}
+
+export type CheckoutFulfillmentMethod = typeof CheckoutFulfillmentMethod[keyof typeof CheckoutFulfillmentMethod];
+
+
+export const CheckoutFulfillmentMethod = {
+  shipping: 'shipping',
+  pickup: 'pickup',
+} as const;
+
+export interface CheckoutFulfillment {
+  method: CheckoutFulfillmentMethod;
+  /** @maxLength 80 */
+  provider?: string;
+  /** @maxLength 120 */
+  recipient?: string;
+  /** @maxLength 240 */
+  address?: string;
+  /** @maxLength 120 */
+  comuna?: string;
+  /** @maxLength 120 */
+  region?: string;
+  /** @maxLength 500 */
+  instructions?: string;
+}
+
 export interface CheckoutInput {
   /**
      * @minItems 1
      * @maxItems 100
      */
   items: CheckoutItem[];
-  /** @pattern ^https?:// */
-  back_url: string;
+  customer: CheckoutCustomer;
+  fulfillment: CheckoutFulfillment;
 }
 
 export type CatalogPrices = {[key: string]: string};

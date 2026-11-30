@@ -6,6 +6,8 @@ import { randomUUID } from "crypto";
 import { logger } from "../lib/logger";
 import { priceCheckout, CheckoutError } from "../lib/catalog-pricing";
 import { CreatePaymentPreferenceBody } from "@workspace/api-zod";
+import { verifyMercadoPagoWebhookSignature } from "../lib/mercadopago-webhook";
+import { isFirstApproval } from "../lib/order-state";
 
 const router: IRouter = Router();
 
@@ -21,20 +23,24 @@ function getMpClient() {
 
 /** Deduct stock for each item in an order (runs inside a transaction). */
 async function deductStock(
+  executor: Pick<typeof db, "update">,
   items: { productId: string; size: string; quantity: number }[]
 ) {
   for (const item of items) {
     if (!isStockManagedProduct(item.productId)) continue;
     const stockId = `${item.productId}-${item.size}`;
-    await db
+    const result = await executor
       .update(stockTable)
       .set({
         qty: sql`GREATEST(qty - ${item.quantity}, 0)`,
         updatedAt: new Date(),
       })
       .where(eq(stockTable.id, stockId));
+    if (!result.rowCount) throw new Error(`Missing stock row for ${stockId}`);
   }
 }
+
+const PUBLIC_APP_URL = (process.env["PUBLIC_APP_URL"] ?? "https://candyspet.cl").replace(/\/+$/, "");
 
 /**
  * POST /api/payment/preference
@@ -42,7 +48,8 @@ async function deductStock(
  * Creates a MercadoPago Checkout Pro preference and a pending order.
  * Body:
  *   items:    [{ productId, title, quantity, unit_price, size, color }]
- *   back_url: string
+ *   customer: { name, email, phone }
+ *   fulfillment: { method, provider?, recipient?, address?, comuna?, region?, instructions? }
  */
 router.post("/preference", async (req, res) => {
   const client = getMpClient();
@@ -59,14 +66,11 @@ router.post("/preference", async (req, res) => {
   if (!parsed.success) {
     res.status(400).json({ error: "INVALID_ITEMS", message: "Revisa los productos y cantidades del carrito." }); return;
   }
-  const { items, back_url } = parsed.data;
-  let origin: string;
-  try {
-    const returnUrl = new URL(back_url);
-    if (!["https:", "http:"].includes(returnUrl.protocol) || returnUrl.username || returnUrl.password) throw new Error("Invalid URL");
-    origin = `${returnUrl.origin}${returnUrl.pathname}`.replace(/\/$/, "");
-  } catch {
-    res.status(400).json({ error: "INVALID_RETURN_URL" }); return;
+  const { items, customer, fulfillment } = parsed.data;
+  if (fulfillment.method === "shipping" &&
+    [fulfillment.provider, fulfillment.recipient, fulfillment.address, fulfillment.comuna, fulfillment.region].some(value => !value?.trim())) {
+    res.status(400).json({ error: "SHIPPING_DETAILS_REQUIRED", message: "Completa los datos de despacho." });
+    return;
   }
 
   if (!Array.isArray(items) || items.length === 0) {
@@ -74,6 +78,7 @@ router.post("/preference", async (req, res) => {
     return;
   }
 
+  let orderId: string | null = null;
   try {
     const [settingRows, stockRows] = await Promise.all([
       db.select().from(settingsTable),
@@ -89,42 +94,53 @@ router.post("/preference", async (req, res) => {
       });
       return;
     }
-    const orderId = randomUUID();
-     const totalAmount = normalizedItems.reduce((acc, i) => acc + i.unit_price * i.quantity, 0);
+    orderId = randomUUID();
+    const totalAmount = normalizedItems.reduce((acc, i) => acc + i.unit_price * i.quantity, 0);
+
+    await db.insert(ordersTable).values({
+      id: orderId,
+      status: "pending",
+      items: normalizedItems as unknown as Record<string, unknown>[],
+      totalAmount,
+      buyerName: customer.name.trim(),
+      buyerEmail: customer.email.trim().toLowerCase(),
+      buyerPhone: customer.phone.trim(),
+      fulfillmentMethod: fulfillment.method,
+      shippingProvider: fulfillment.provider ?? null,
+      shippingRecipient: fulfillment.recipient ?? null,
+      shippingAddress: fulfillment.address ?? null,
+      shippingComuna: fulfillment.comuna ?? null,
+      shippingRegion: fulfillment.region ?? null,
+      shippingInstructions: fulfillment.instructions ?? null,
+    });
 
     const preference = new Preference(client);
     const result = await preference.create({
       body: {
         external_reference: orderId,
-         items: normalizedItems.filter(item => item.unit_price > 0).map((item) => ({
+        items: normalizedItems.filter(item => item.unit_price > 0).map((item) => ({
           id: `${item.productId}-${item.size}`,
           title: item.title,
           quantity: item.quantity,
           unit_price: item.unit_price,
           currency_id: item.currency_id ?? "CLP",
         })),
+        payer: { name: customer.name.trim(), email: customer.email.trim().toLowerCase() },
         back_urls: {
-          success: `${origin}?payment=success&order=${orderId}`,
-          failure: `${origin}?payment=failure&order=${orderId}`,
-          pending: `${origin}?payment=pending&order=${orderId}`,
+          success: `${PUBLIC_APP_URL}/?payment=success&order=${orderId}`,
+          failure: `${PUBLIC_APP_URL}/?payment=failure&order=${orderId}`,
+          pending: `${PUBLIC_APP_URL}/?payment=pending&order=${orderId}`,
         },
         auto_return: "approved",
         statement_descriptor: "CANDYS PET",
         payment_methods: {
           installments: 12,
         },
-        notification_url: `${origin}/api/payment/webhook`,
+        notification_url: `${PUBLIC_APP_URL}/api/payment/webhook`,
       },
     });
 
-    // Save pending order to DB
-    await db.insert(ordersTable).values({
-      id: orderId,
-      mpPreferenceId: result.id ?? "",
-      status: "pending",
-       items: normalizedItems as unknown as Record<string, unknown>[],
-      totalAmount,
-    });
+    await db.update(ordersTable).set({ mpPreferenceId: result.id ?? "" }).where(eq(ordersTable.id, orderId));
 
     logger.info({ orderId, preference_id: result.id }, "Order created, preference ready");
 
@@ -140,6 +156,12 @@ router.post("/preference", async (req, res) => {
         error: err.code, message: err.message, ...err.details,
       });
       return;
+    }
+    if (orderId) {
+      await db.update(ordersTable).set({ status: "preference_failed", updatedAt: new Date() })
+        .where(eq(ordersTable.id, orderId)).catch(updateError => {
+          logger.error({ err: updateError, orderId }, "Failed to mark checkout preference as failed");
+        });
     }
     logger.error({ err }, "Failed to create MP preference");
     res.status(500).json({
@@ -157,75 +179,74 @@ router.post("/preference", async (req, res) => {
  */
 router.post("/webhook", async (req, res) => {
   const client = getMpClient();
-  const { type, data } = req.body as { type: string; data: { id: string } };
+  const { type, data } = req.body as { type?: string; data?: { id?: string } };
+  const dataId = String(req.query["data.id"] ?? data?.id ?? "");
 
-  logger.info({ type, payment_id: data?.id }, "MP webhook received");
+  logger.info({ type, payment_id: dataId }, "MP webhook received");
 
   // Only process payment events
-  if (type !== "payment" || !data?.id) {
+  if (type !== "payment" || !dataId) {
     res.status(200).json({ received: true });
     return;
   }
 
   try {
     if (!client) {
-      logger.warn("Webhook received but MP not configured");
-      res.status(200).json({ received: true });
+      logger.warn("Webhook received but MP is not configured");
+      res.status(503).json({ error: "MP_NOT_CONFIGURED" });
+      return;
+    }
+    if (!process.env["MP_WEBHOOK_SECRET"]) {
+      logger.error("MP_WEBHOOK_SECRET is not configured");
+      res.status(503).json({ error: "WEBHOOK_NOT_CONFIGURED" });
+      return;
+    }
+    if (!verifyMercadoPagoWebhookSignature({
+      dataId,
+      requestId: req.header("x-request-id"),
+      signature: req.header("x-signature"),
+      secret: process.env["MP_WEBHOOK_SECRET"],
+    })) {
+      res.status(401).json({ error: "INVALID_WEBHOOK_SIGNATURE" });
       return;
     }
 
-    const payment = await new Payment(client).get({ id: data.id });
+    const payment = await new Payment(client).get({ id: dataId });
     const orderId = payment.external_reference;
     const status = payment.status; // approved | rejected | pending | cancelled
 
     if (!orderId) {
-      logger.warn({ payment_id: data.id }, "Payment has no external_reference");
+      logger.warn({ payment_id: dataId }, "Payment has no external_reference");
       res.status(200).json({ received: true });
       return;
     }
 
-    // Fetch the order
-    const [order] = await db
-      .select()
-      .from(ordersTable)
-      .where(eq(ordersTable.id, orderId));
-
-    if (!order) {
-      logger.warn({ orderId }, "Order not found for webhook");
-      res.status(200).json({ received: true });
-      return;
-    }
-
-    // Update order with payment info
-    await db
-      .update(ordersTable)
-      .set({
-        mpPaymentId: String(data.id),
+    await db.transaction(async tx => {
+      const [order] = await tx.select().from(ordersTable).where(eq(ordersTable.id, orderId)).for("update");
+      if (!order) throw new Error("Payment references an unknown order");
+      if (order.status === "approved") return;
+      if (payment.currency_id !== "CLP" || Number(payment.transaction_amount) !== order.totalAmount) {
+        throw new Error("Payment amount or currency does not match the order");
+      }
+      if (isFirstApproval(order.status, status)) {
+        const orderItems = order.items as { productId: string; size: string; quantity: number }[];
+        await deductStock(tx, orderItems);
+      }
+      await tx.update(ordersTable).set({
+        mpPaymentId: String(dataId),
         status: status ?? "unknown",
-        buyerEmail: payment.payer?.email ?? undefined,
+        buyerEmail: payment.payer?.email ?? order.buyerEmail,
         buyerName: payment.payer?.first_name
           ? `${payment.payer.first_name} ${payment.payer.last_name ?? ""}`.trim()
-          : undefined,
+          : order.buyerName,
         updatedAt: new Date(),
-      })
-      .where(eq(ordersTable.id, orderId));
-
-    // Deduct stock only on first approval
-    if (status === "approved" && order.status !== "approved") {
-      const orderItems = order.items as {
-        productId: string;
-        size: string;
-        quantity: number;
-      }[];
-      await deductStock(orderItems);
-      logger.info({ orderId, items: orderItems }, "Stock deducted after payment approval");
-    }
+      }).where(eq(ordersTable.id, orderId));
+    });
 
     res.status(200).json({ received: true });
   } catch (err) {
     logger.error({ err }, "Webhook processing error");
-    // Always return 200 to MP so it doesn't retry excessively
-    res.status(200).json({ received: true, error: "internal" });
+    res.status(500).json({ error: "WEBHOOK_PROCESSING_FAILED" });
   }
 });
 

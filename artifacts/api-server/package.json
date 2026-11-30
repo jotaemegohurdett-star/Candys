@@ -9,7 +9,8 @@
     "build:vercel": "node ./build-vercel.mjs",
     "start": "node --enable-source-maps ./dist/index.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test:pricing": "esbuild src/lib/catalog-pricing.test.ts --bundle --platform=node --format=esm --outfile=dist/pricing.test.mjs && node --test dist/pricing.test.mjs"
+    "test:pricing": "esbuild src/lib/catalog-pricing.test.ts --bundle --platform=node --format=esm --outfile=dist/pricing.test.mjs && node --test dist/pricing.test.mjs",
+    "test:payment": "esbuild src/lib/mercadopago-webhook.test.ts --bundle --platform=node --format=esm --outfile=dist/payment.test.mjs && node --test dist/payment.test.mjs"
   },
   "dependencies": {
     "@google-cloud/storage": "^7.21.0",

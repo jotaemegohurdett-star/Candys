@@ -55,6 +55,8 @@ export function CartDrawer() {
   const [loadingMp, setLoadingMp] = useState(false);
   const [wantsShipping, setWantsShipping] = useState(false);
   const [shippingProvider, setShippingProvider] = useState<ShippingProviderId>('blue-express');
+  const [customer, setCustomer] = useState({ name: '', email: '', phone: '' });
+  const [delivery, setDelivery] = useState({ recipient: '', address: '', comuna: '', region: '', instructions: '' });
 
   // Retiro presencial nunca paga despacho
   const shippingRequested = wantsShipping && paymentMethod !== 'presencial';
@@ -102,6 +104,14 @@ export function CartDrawer() {
   );
 
   const handleMpCheckout = useCallback(async () => {
+    if (customer.name.trim().length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email.trim()) || customer.phone.replace(/\D/g, '').length < 8) {
+      toast.error('Completa nombre, correo y teléfono antes de pagar.');
+      return;
+    }
+    if (shippingRequested && (!delivery.address.trim() || !delivery.comuna.trim() || !delivery.region.trim())) {
+      toast.error('Completa dirección, comuna y región para el despacho.');
+      return;
+    }
     setLoadingMp(true);
     try {
       const res = await fetch(`${BASE}/api/payment/preference`, {
@@ -126,7 +136,16 @@ export function CartDrawer() {
               currency_id: 'CLP',
             }] : []),
           ],
-          back_url: window.location.origin + import.meta.env.BASE_URL,
+          customer,
+          fulfillment: {
+            method: shippingRequested ? 'shipping' : 'pickup',
+            provider: shippingRequested ? SHIPPING_PROVIDERS.find((option) => option.id === shippingProvider)?.name : undefined,
+            recipient: shippingRequested ? delivery.recipient.trim() || customer.name.trim() : undefined,
+            address: shippingRequested ? delivery.address.trim() : undefined,
+            comuna: shippingRequested ? delivery.comuna.trim() : undefined,
+            region: shippingRequested ? delivery.region.trim() : undefined,
+            instructions: shippingRequested ? delivery.instructions.trim() : undefined,
+          },
         }),
       });
 
@@ -165,7 +184,7 @@ export function CartDrawer() {
     } finally {
       setLoadingMp(false);
     }
-  }, [items, buildWaLink, closeCart, updatePrices, shippingRequested, shippingCost, shippingProvider]);
+  }, [items, buildWaLink, closeCart, updatePrices, shippingRequested, shippingCost, shippingProvider, customer, delivery]);
 
   return (
     <>
@@ -286,6 +305,31 @@ export function CartDrawer() {
               {/* Checkout panel */}
               {items.length > 0 && (
                 <div className="p-5 bg-white border-t border-border shadow-[0_-10px_20px_rgba(0,0,0,0.03)] space-y-4">
+                  {paymentMethod === 'mercadopago' && (
+                    <div className="max-h-56 overflow-y-auto rounded-xl border border-border/60 bg-muted/20 p-3">
+                      <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">Datos del comprador</p>
+                      <div className="grid gap-2">
+                        <input aria-label="Nombre completo" autoComplete="name" maxLength={120} value={customer.name} onChange={e => setCustomer(v => ({ ...v, name: e.target.value }))} placeholder="Nombre completo" className="rounded-lg border border-border bg-white px-3 py-2 text-sm" />
+                        <input aria-label="Correo electrónico" type="email" autoComplete="email" maxLength={254} value={customer.email} onChange={e => setCustomer(v => ({ ...v, email: e.target.value }))} placeholder="Correo electrónico" className="rounded-lg border border-border bg-white px-3 py-2 text-sm" />
+                        <input aria-label="Teléfono" type="tel" autoComplete="tel" maxLength={30} value={customer.phone} onChange={e => setCustomer(v => ({ ...v, phone: e.target.value }))} placeholder="Teléfono" className="rounded-lg border border-border bg-white px-3 py-2 text-sm" />
+                      </div>
+                      {wantsShipping && (
+                        <>
+                          <p className="mb-2 mt-3 text-xs font-bold uppercase tracking-wider text-muted-foreground">Datos de despacho</p>
+                          <div className="grid gap-2">
+                            <input aria-label="Nombre de quien recibe" autoComplete="shipping name" maxLength={120} value={delivery.recipient} onChange={e => setDelivery(v => ({ ...v, recipient: e.target.value }))} placeholder="Quién recibe (si es otra persona)" className="rounded-lg border border-border bg-white px-3 py-2 text-sm" />
+                            <input aria-label="Dirección de despacho" autoComplete="shipping street-address" maxLength={240} value={delivery.address} onChange={e => setDelivery(v => ({ ...v, address: e.target.value }))} placeholder="Calle y número" className="rounded-lg border border-border bg-white px-3 py-2 text-sm" />
+                            <div className="grid grid-cols-2 gap-2">
+                              <input aria-label="Comuna" autoComplete="shipping address-level2" maxLength={120} value={delivery.comuna} onChange={e => setDelivery(v => ({ ...v, comuna: e.target.value }))} placeholder="Comuna" className="min-w-0 rounded-lg border border-border bg-white px-3 py-2 text-sm" />
+                              <input aria-label="Región" autoComplete="shipping address-level1" maxLength={120} value={delivery.region} onChange={e => setDelivery(v => ({ ...v, region: e.target.value }))} placeholder="Región" className="min-w-0 rounded-lg border border-border bg-white px-3 py-2 text-sm" />
+                            </div>
+                            <input aria-label="Instrucciones de despacho" maxLength={500} value={delivery.instructions} onChange={e => setDelivery(v => ({ ...v, instructions: e.target.value }))} placeholder="Referencia o instrucciones (opcional)" className="rounded-lg border border-border bg-white px-3 py-2 text-sm" />
+                          </div>
+                        </>
+                      )}
+                      <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">La información se usará para gestionar tu compra y entrega. Los datos de tarjeta se ingresan directamente en Mercado Pago.</p>
+                    </div>
+                  )}
                   {/* Shipping toggle */}
                   {paymentMethod !== 'presencial' ? (
                     <button

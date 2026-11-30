@@ -4,6 +4,7 @@ import { CheckCircle, XCircle, Clock, X } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 
 type ResultType = 'success' | 'failure' | 'pending' | null;
+const API_BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 export function PaymentResult() {
   const [result, setResult] = useState<ResultType>(null);
@@ -12,16 +13,38 @@ export function PaymentResult() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const payment = params.get('payment') as ResultType;
+    const payment = params.get('payment');
     const order = params.get('order');
+    if (!['success', 'failure', 'pending'].includes(payment ?? '') || !order) return;
 
-    if (payment) {
-      setResult(payment);
-      setOrderId(order);
-      if (payment === 'success') clearCart();
-      // Clean the URL without reload
-      window.history.replaceState({}, '', window.location.pathname);
-    }
+    let active = true;
+    setResult('pending');
+    setOrderId(order);
+    window.history.replaceState({}, '', window.location.pathname);
+
+    const checkOrder = async (attempt = 0): Promise<void> => {
+      try {
+        const response = await fetch(`${API_BASE}/api/payment/order/${encodeURIComponent(order)}`);
+        if (!response.ok) throw new Error(`Order status request failed: ${response.status}`);
+        const data = (await response.json()) as { status?: string };
+        if (!active) return;
+        if (data.status === 'approved') {
+          setResult('success');
+          clearCart();
+          return;
+        }
+        if (['rejected', 'cancelled', 'refunded'].includes(data.status ?? '')) {
+          setResult('failure');
+          return;
+        }
+        setResult('pending');
+      } catch {
+        if (active) setResult('pending');
+      }
+      if (active && attempt < 20) window.setTimeout(() => void checkOrder(attempt + 1), 3000);
+    };
+    void checkOrder();
+    return () => { active = false; };
   }, [clearCart]);
 
   const dismiss = () => setResult(null);
