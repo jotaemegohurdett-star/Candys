@@ -8,6 +8,7 @@
 - [GitHub push authentication](github-push-auth.md) — Replit Git and the GitHub connector may have separate credentials and write permissions.
 - [Durable sandbox text decoding](durable-sandbox-text-decoding.md) — the durable CodeExecution scope may lack Web/Node byte-decoding globals; verify runtime support before parsing encoded data.
 - [Checkout pricing compatibility](checkout-pricing-compatibility.md) — preserve legacy global prices as fallback; confirm changed checkout totals before redirecting to Mercado Pago.
+- [OpenAPI regex escaping](openapi-regex-escaping.md) — in single-quoted YAML patterns, extra backslashes can make generated Zod validators reject valid inputs.
 - [Generated validation compatibility](generated-validation-compatibility.md) — new OpenAPI formats can generate validation APIs newer than the installed runtime.
 - [Storefront campaign video playback](storefront-campaign-video.md) — use a WebM fallback and intersection-based muted autoplay for reliable scroll-triggered campaigns.
 - [Vercel and GitHub branch verification](vercel-github-branch-verification.md) — verify remote refs and deployment SHAs before retrying a push or concluding a commit is missing.
