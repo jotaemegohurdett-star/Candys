@@ -26,6 +26,31 @@ function getMercadoPagoCheckoutUrl(value: unknown): string | null {
   }
 }
 
+function checkoutFieldLabel(path: string): string {
+  const [section, index, field] = path.split('.');
+  const labels: Record<string, string> = {
+    name: 'nombre',
+    email: 'correo',
+    phone: 'teléfono',
+    productId: 'producto',
+    title: 'nombre del producto',
+    quantity: 'cantidad',
+    unit_price: 'precio',
+    size: 'talla o formato',
+    color: 'color',
+    currency_id: 'moneda',
+    method: 'tipo de entrega',
+    provider: 'servicio de despacho',
+    recipient: 'quién recibe',
+    address: 'dirección',
+    comuna: 'comuna',
+    region: 'región',
+    instructions: 'instrucciones',
+  };
+  const label = labels[field ?? section] ?? 'datos del pedido';
+  return section === 'items' ? `producto ${Number(index) + 1} (${label})` : label;
+}
+
 const METHODS: { id: PaymentMethod; icon: React.ReactNode; label: string; sub: string }[] = [
   {
     id: 'mercadopago',
@@ -177,6 +202,7 @@ export function CartDrawer() {
         message?: string;
         init_point?: unknown;
         items?: { productId: string; size?: string; unit_price: number }[];
+        invalidFields?: string[];
       };
 
       if (!res.ok) {
@@ -196,10 +222,13 @@ export function CartDrawer() {
           return;
         }
         if (res.status === 400) {
-          const invalidFields = Array.isArray(data.invalidFields) && data.invalidFields.length
-            ? ` Campos: ${data.invalidFields.join(', ')}.`
+          const invalidFields = Array.isArray(data.invalidFields)
+            ? data.invalidFields.filter((field): field is string => typeof field === 'string').map(checkoutFieldLabel)
+            : [];
+          const fieldHint = invalidFields.length
+            ? ` Revisa: ${[...new Set(invalidFields)].join(', ')}.`
             : '';
-          const message = `${data.message ?? 'Revisa los datos del pedido antes de pagar.'}${invalidFields}`;
+          const message = `${data.message ?? 'Revisa los datos del pedido antes de pagar.'}${fieldHint}`;
           setCheckoutError(message);
           toast.error(message);
           return;
