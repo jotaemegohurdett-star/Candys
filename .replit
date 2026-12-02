@@ -24,3 +24,19 @@ defaultBucketID = "replit-objstore-3e317553-1116-4e0f-99f5-944b585bfa5b"
 
 [nix]
 channel = "stable-25_05"
+
+[[ports]]
+localPort = 8080
+externalPort = 8080
+
+[[ports]]
+localPort = 8081
+externalPort = 8081
+
+[[ports]]
+localPort = 25253
+externalPort = 3000
+
+[[ports]]
+localPort = 26272
+externalPort = 80
