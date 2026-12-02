@@ -16,3 +16,4 @@
 - [Catalog recovery source](catalog-recovery-source.md) — distinguish Candy's original Replit production records from the separate Vercel database before claiming catalog recovery.
 - [Safety feature imagery](safety-feature-imagery.md) — preserve the floating, transparent carabiner near the lower-left and keep labels clear of the pet, wearer, and inset photo.
 - [Mercado Pago webhook setup](mercado-pago-webhook-setup.md) — configure the production payment event, keep the signing key hidden, and re-enter the URL after rotating it.
+- [Catalog variant inventory](catalog-variant-inventory.md) — Candy’s Pet wants each product, color, and size to have its own stock count.
