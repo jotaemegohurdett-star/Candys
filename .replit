@@ -40,3 +40,8 @@ externalPort = 3000
 [[ports]]
 localPort = 26272
 externalPort = 80
+
+[userenv]
+
+[userenv.shared]
+BUSINESS_EMAIL = "candylorena03@gmail.com"

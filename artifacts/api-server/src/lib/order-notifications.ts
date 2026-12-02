@@ -3,8 +3,9 @@ import type { Order } from "@workspace/db";
 import { logger } from "./logger";
 
 const SENDER = "Candy's Pet <contacto@candyspet.cl>";
-const REPLY_TO = "contacto@candyspet.cl";
-const BUSINESS_INBOX = "contacto@candyspet.cl";
+const BUSINESS_EMAIL = process.env["BUSINESS_EMAIL"]?.trim() || "contacto@candyspet.cl";
+const REPLY_TO = BUSINESS_EMAIL;
+const BUSINESS_INBOX = BUSINESS_EMAIL;
 
 type OrderItem = {
   title?: unknown;
