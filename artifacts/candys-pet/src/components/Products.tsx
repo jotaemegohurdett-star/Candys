@@ -18,13 +18,29 @@ import {
 import bestSellerImg from '@assets/porta-mascota-bomber-mas-vendido.jpg';
 import p2Img from '@assets/Screenshot_20260722-005735_Instagram~2_1784698640108.jpg';
 import p4Img from '@assets/Screenshot_20260722-051201_WhatsApp~2_1784713749256.jpg';
-import premiumImg from '../assets/porta-mascota-premium.jpg';
+import simpleCrudoImg from '../assets/porta-mascota-simple-crudo.jpg';
+import premiumBeigeImg from '../assets/porta-mascota-premium-beige.jpg';
+import premiumOcreImg from '../assets/porta-mascota-premium-ocre.jpg';
+import premiumFucsiaImg from '../assets/porta-mascota-premium-fucsia.jpg';
 
 /** Fallback local images used when no image is uploaded via admin panel */
 const LOCAL_IMAGES: Record<string, string> = {
   p12: bestSellerImg,
   p2: p2Img,
   p4: p4Img,
+};
+
+/** Local catalog photos: color labels connect each image to the matching option. */
+const LOCAL_GALLERIES: Record<string, { url: string; color: string | null }[]> = {
+  p12: [
+    { url: bestSellerImg, color: null },
+    { url: simpleCrudoImg, color: 'Crudo' },
+  ],
+  p26: [
+    { url: premiumBeigeImg, color: 'Beige' },
+    { url: premiumOcreImg, color: 'Ocre' },
+    { url: premiumFucsiaImg, color: 'Fucsia' },
+  ],
 };
 
 // p6 is the old duplicate of the current all-season Bomber product (p12).
@@ -91,10 +107,10 @@ const KNOWN_PRODUCTS = [
     badge: 'Máxima seguridad',
     badgeStyle: { background: 'linear-gradient(135deg, hsl(38 92% 48%), hsl(25 76% 38%))' },
     description: 'Incluye cinta de seguridad interior con mosquetón, broches laterales y cinta inferior tipo banano.',
-    image: premiumImg,
+    image: '',
     imgPosition: 'center 35%',
-    colors: ['Blanco'],
-    colorSwatches: ['#F2EFE9'],
+    colors: ['Blanco', 'Beige', 'Ocre', 'Fucsia'],
+    colorSwatches: ['#F2EFE9', '#DCCBB0', '#B97732', '#D72B88'],
     features: [
       'Cinta interior con mosquetón',
       'Broches laterales en el cuello',
@@ -551,7 +567,8 @@ function ProductCard({
   const uploadedImages = catalog.catalog.images[product.id] ?? [];
   const localImage = LOCAL_IMAGES[product.id] ?? product.image;
   const galleryImages = [
-    ...(localImage ? [{ url: localImage, color: null }] : []),
+    ...(LOCAL_GALLERIES[product.id] ??
+      (localImage ? [{ url: localImage, color: null }] : [])),
     ...uploadedImages,
   ];
   const safeGalleryIndex = galleryImages.length ? Math.min(galleryIndex, galleryImages.length - 1) : 0;

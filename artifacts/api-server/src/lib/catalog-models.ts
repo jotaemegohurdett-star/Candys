@@ -14,7 +14,7 @@ export const CANONICAL_MODELS = {
   p26: {
     name: "Porta mascota Premium — 3 medidas de seguridad",
     aliases: ["p27"],
-    colors: ["Blanco"],
+    colors: ["Blanco", "Beige", "Ocre", "Fucsia"],
   },
 } as const;
 
