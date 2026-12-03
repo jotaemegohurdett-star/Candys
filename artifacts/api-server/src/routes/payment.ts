@@ -4,7 +4,7 @@ import { db, stockTable, ordersTable, settingsTable } from "@workspace/db";
 import { eq, sql } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { logger } from "../lib/logger";
-import { priceCheckout, CheckoutError } from "../lib/catalog-pricing";
+import { priceCheckout, CheckoutError, stockVariantId } from "../lib/catalog-pricing";
 import { CreatePaymentPreferenceBody } from "@workspace/api-zod";
 import { verifyMercadoPagoWebhookSignature } from "../lib/mercadopago-webhook";
 import { isFirstApproval } from "../lib/order-state";
@@ -51,11 +51,11 @@ function getMpClient() {
 /** Deduct stock for each item in an order (runs inside a transaction). */
 async function deductStock(
   executor: Pick<typeof db, "update">,
-  items: { productId: string; size: string; quantity: number }[]
+  items: { productId: string; size: string; color?: string; stockId?: string; quantity: number }[]
 ) {
   for (const item of items) {
     if (!isStockManagedProduct(item.productId)) continue;
-    const stockId = `${item.productId}-${item.size}`;
+    const stockId = item.stockId ?? `${item.productId}-${item.size}`;
     const result = await executor
       .update(stockTable)
       .set({
@@ -153,7 +153,7 @@ router.post("/preference", async (req, res) => {
       body: {
         external_reference: orderId,
         items: normalizedItems.filter(item => item.unit_price > 0).map((item) => ({
-          id: `${item.productId}-${item.size}`,
+          id: item.stockId ?? stockVariantId(item.productId, item.size, item.color),
           title: item.title,
           quantity: item.quantity,
           unit_price: item.unit_price,
@@ -267,7 +267,7 @@ router.post("/webhook", async (req, res) => {
       }
       if (order.status === "approved") return;
       if (isFirstApproval(order.status, status)) {
-        const orderItems = order.items as { productId: string; size: string; quantity: number }[];
+        const orderItems = order.items as { productId: string; size: string; color?: string; stockId?: string; quantity: number }[];
         await deductStock(tx, orderItems);
       }
       await tx.update(ordersTable).set({

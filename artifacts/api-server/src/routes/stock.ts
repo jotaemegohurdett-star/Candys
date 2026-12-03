@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import { db, stockTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { logger } from "../lib/logger";
+import { visibleStockRows } from "../lib/catalog-models";
 
 const router: IRouter = Router();
 
@@ -11,7 +12,7 @@ const router: IRouter = Router();
  */
 router.get("/", async (_req, res) => {
   try {
-    const rows = await db.select().from(stockTable);
+    const rows = visibleStockRows(await db.select().from(stockTable));
     // Map to { "p1-M": 10, "p1-L": 8, ... }
     const map: Record<string, number> = {};
     for (const row of rows) {

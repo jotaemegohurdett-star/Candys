@@ -7,10 +7,27 @@ import { Router, type IRouter } from "express";
 import { db, settingsTable, productImagesTable, stockTable } from "@workspace/db";
 import { asc } from "drizzle-orm";
 import { logger } from "../lib/logger";
+import { CANONICAL_MODELS, canonicalProductId, visibleStockRows } from "../lib/catalog-models";
 import { GetCatalogResponse } from "@workspace/api-zod";
 
 const router: IRouter = Router();
 const PRODUCT_DESCRIPTION_PREFIX = "product_description_";
+const LEGACY_IMAGE_COLORS: Record<string, string> = {
+  p2: "Chocolate",
+  p7: "Celeste cielo",
+  p17: "Fucsia",
+  p21: "Rosado",
+  p22: "Chocolate",
+  p23: "Chocolate",
+  p24: "Negro",
+  p29: "Fucsia",
+  p30: "Verde botella",
+  p31: "Lila",
+  p32: "Celeste cielo",
+  p33: "Turquesa",
+  p34: "Beige",
+  p35: "Crudo",
+};
 
 router.get("/", async (_req, res) => {
   try {
@@ -36,21 +53,30 @@ router.get("/", async (_req, res) => {
 
     // Build ordered image galleries with optional color labels.
     const images: Record<string, { url: string; color: string | null }[]> = {};
+    const seenImageUrls = new Map<string, Set<string>>();
     for (const r of imageRows) {
-      if (!images[r.productId]) images[r.productId] = [];
-      images[r.productId].push({ url: r.url, color: r.color ?? null });
+      const productId = canonicalProductId(r.productId);
+      const seenForProduct = seenImageUrls.get(productId) ?? new Set<string>();
+      if (seenForProduct.has(r.url)) continue;
+      seenForProduct.add(r.url);
+      seenImageUrls.set(productId, seenForProduct);
+      if (!images[productId]) images[productId] = [];
+      const inferredColor = LEGACY_IMAGE_COLORS[r.productId] ?? null;
+      images[productId].push({ url: r.url, color: r.color ?? inferredColor });
     }
 
-    // Build products list: unique [{id, name, description}] from stock table and settings.
+    // Keep historical rows but expose merged model cards in the public catalog.
     const seen = new Set<string>();
     const products: { id: string; name: string; description: string }[] = [];
-    for (const r of stockRows) {
-      if (!seen.has(r.productId)) {
-        seen.add(r.productId);
+    for (const r of visibleStockRows(stockRows)) {
+      const productId = canonicalProductId(r.productId);
+      if (!seen.has(productId)) {
+        seen.add(productId);
+        const model = CANONICAL_MODELS[productId as keyof typeof CANONICAL_MODELS];
         products.push({
-          id: r.productId,
-          name: r.productName,
-          description: descriptions[r.productId] ?? "",
+          id: productId,
+          name: model?.name ?? r.productName,
+          description: descriptions[productId] ?? descriptions[r.productId] ?? "",
         });
       }
     }

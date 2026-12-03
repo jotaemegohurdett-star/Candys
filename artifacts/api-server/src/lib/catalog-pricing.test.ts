@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { priceCheckout, resolvePrice, positiveInteger, priceKey, CheckoutError, type CheckoutItem } from "./catalog-pricing";
+import { priceCheckout, resolvePrice, positiveInteger, priceKey, stockVariantId, CheckoutError, type CheckoutItem } from "./catalog-pricing";
+import { canonicalProductId, colorForStockRow, visibleStockRows } from "./catalog-models";
 
 const settings = { price_m: "15990", price_l: "17990", price_p5_m: "22990", price_p5_l: "25990" };
 const stocks = [
@@ -45,6 +46,32 @@ test("shipping includes every unit and respects the existing strict threshold", 
 test("different colors aggregate into the same stock variant", () => {
   throwsCode([item({ color: "Rosa", quantity: 2 }), item({ color: "Negro", quantity: 2 })], "OUT_OF_STOCK");
   assert.equal(priceCheckout([item({ color: "Rosa", quantity: 1 }), item({ color: "Negro", quantity: 2 })], settings, stocks).length, 2);
+});
+
+test("color variants keep separate inventory and require an available color", () => {
+  const variants = [
+    { id: "p5-M-rosa", productId: "p5", productName: "Bolso nuevo", size: "M", color: "Rosa", qty: 1 },
+    { id: "p5-M-negro", productId: "p5", productName: "Bolso nuevo", size: "M", color: "Negro", qty: 3 },
+  ];
+  const [blackOrderItem] = priceCheckout([item({ color: "Negro", quantity: 3 })], settings, variants);
+  assert.equal(blackOrderItem.stockId, "p5-M-negro");
+  assert.throws(() => priceCheckout([item({ color: "Rosa", quantity: 2 })], settings, variants),
+    error => error instanceof CheckoutError && error.code === "OUT_OF_STOCK");
+  assert.throws(() => priceCheckout([item()], settings, variants),
+    error => error instanceof CheckoutError && error.code === "INVALID_PRODUCT");
+  assert.equal(stockVariantId("p5", "M", "Celeste cielo"), "p5-M-celeste-cielo");
+});
+
+test("merged catalog aliases stay hidden without deleting their stock history", () => {
+  const rows = [
+    { id: "p12-M", productId: "p12", size: "M", qty: 4 },
+    { id: "p12-M-rosado", productId: "p12", size: "M", qty: 5 },
+    { id: "p21-M", productId: "p21", size: "M", qty: 6 },
+    { id: "p11-M", productId: "p11", size: "M", qty: 2 },
+  ];
+  assert.equal(canonicalProductId("p21"), "p12");
+  assert.deepEqual(visibleStockRows(rows).map(row => row.id), ["p12-M-rosado", "p11-M"]);
+  assert.equal(colorForStockRow(rows[1]), "Rosado");
 });
 
 test("deleted products, untracked variants and unknown custom products are rejected", () => {

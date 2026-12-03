@@ -37,11 +37,21 @@ function itemsFor(order: Order): OrderItem[] {
   return Array.isArray(order.items) ? order.items as OrderItem[] : [];
 }
 
+function titleWithoutVariantDetails(item: OrderItem): string {
+  const title = String(item.title ?? "Producto");
+  const size = typeof item.size === "string" ? `talla ${item.size.trim()}`.toLocaleLowerCase("es-CL") : "";
+  const color = typeof item.color === "string" ? item.color.trim().toLocaleLowerCase("es-CL") : "";
+  return title.split(" · ").filter(part => {
+    const normalized = part.trim().toLocaleLowerCase("es-CL");
+    return normalized !== size && normalized !== color;
+  }).join(" · ");
+}
+
 function formatItems(order: Order): { text: string; html: string } {
   const items = itemsFor(order);
   const text = items.map(item => {
     const details = [item.size, item.color].filter(value => typeof value === "string" && value.trim()).join(" · ");
-    const base = `${String(item.quantity ?? 1)} × ${String(item.title ?? "Producto")}`;
+    const base = `${String(item.quantity ?? 1)} × ${titleWithoutVariantDetails(item)}`;
     return `• ${base}${details ? ` (${details})` : ""} — ${clp(Number(item.unit_price ?? 0) * Number(item.quantity ?? 1))}`;
   }).join("\n");
   const html = items.map(item => {
@@ -49,7 +59,7 @@ function formatItems(order: Order): { text: string; html: string } {
       .filter((value): value is string => typeof value === "string" && Boolean(value.trim()))
       .map(escapeHtml)
       .join(" · ");
-    const title = escapeHtml(String(item.title ?? "Producto"));
+    const title = escapeHtml(titleWithoutVariantDetails(item));
     const quantity = Number(item.quantity ?? 1);
     const price = clp(Number(item.unit_price ?? 0) * quantity);
     return `<li>${quantity} × ${title}${details ? ` (${details})` : ""} — ${escapeHtml(price)}</li>`;

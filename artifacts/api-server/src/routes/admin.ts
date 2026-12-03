@@ -5,8 +5,9 @@ import { eq, asc, max, sql, inArray } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { logger } from "../lib/logger";
 import { adminGuard, signToken } from "../middleware/adminAuth";
-import { positiveInteger, priceKey, resolvePrice } from "../lib/catalog-pricing";
+import { positiveInteger, priceKey, resolvePrice, stockVariantId } from "../lib/catalog-pricing";
 import { recoverOriginalCatalog } from "../lib/recover-catalog";
+import { CANONICAL_MODELS, canonicalProductId, colorForStockRow, visibleStockRows } from "../lib/catalog-models";
 import {
   CreateProductBody,
   GetAdminProductsResponse,
@@ -61,11 +62,50 @@ router.get("/me", adminGuard, (_req, res) => {
   res.json({ authenticated: true });
 });
 
+router.post("/catalog/variants/initialize", adminGuard, async (_req, res): Promise<void> => {
+  const initialPrices: Record<string, { M: number; L: number }> = {
+    p12: { M: 15990, L: 17990 },
+    p25: { M: 15990, L: 17990 },
+    p26: { M: 18990, L: 20990 },
+  };
+  try {
+    const variants = Object.entries(CANONICAL_MODELS).flatMap(([productId, model]) =>
+      model.colors.flatMap(color => (["M", "L"] as const).map(size => ({
+        id: stockVariantId(productId, size, color),
+        productId,
+        productName: model.name,
+        size,
+        qty: 5,
+      }))),
+    );
+    let inserted = 0;
+    await db.transaction(async tx => {
+      const added = await tx.insert(stockTable).values(variants)
+        .onConflictDoNothing({ target: stockTable.id })
+        .returning({ id: stockTable.id });
+      inserted = added.length;
+      const prices = Object.entries(initialPrices).flatMap(([productId, bySize]) =>
+        (["M", "L"] as const).map(size => ({
+          key: priceKey(productId, size),
+          value: String(bySize[size]),
+        })),
+      );
+      await tx.insert(settingsTable).values(prices)
+        .onConflictDoNothing({ target: settingsTable.key });
+    });
+    res.json({ ok: true, inserted });
+  } catch (err) {
+    logger.error({ err }, "admin: variant catalog initialization failed");
+    res.status(500).json({ error: "DB_ERROR" });
+  }
+});
+
 /* ──────────────────── STOCK ──────────────────── */
 
 router.get("/stock", adminGuard, async (_req, res) => {
   try {
-    const rows = await db.select().from(stockTable).orderBy(asc(stockTable.id));
+    const rows = visibleStockRows(await db.select().from(stockTable).orderBy(asc(stockTable.id)))
+      .map(row => ({ ...row, color: colorForStockRow(row) }));
     res.json(rows);
   } catch (err) {
     logger.error({ err }, "admin: stock fetch failed");
@@ -142,15 +182,18 @@ router.get("/products", adminGuard, async (_req, res): Promise<void> => {
         descriptions.set(setting.key.slice(PRODUCT_DESCRIPTION_PREFIX.length), setting.value);
       }
     }
+    const visibleRows = visibleStockRows(rows);
     const seen = new Set<string>();
     const products: { id: string; name: string; description: string }[] = [];
-    for (const r of rows) {
-      if (!seen.has(r.productId)) {
-        seen.add(r.productId);
+    for (const r of visibleRows) {
+      const productId = canonicalProductId(r.productId);
+      if (!seen.has(productId)) {
+        seen.add(productId);
+        const model = CANONICAL_MODELS[productId as keyof typeof CANONICAL_MODELS];
         products.push({
-          id: r.productId,
-          name: r.productName,
-          description: descriptions.get(r.productId) ?? "",
+          id: productId,
+          name: model?.name ?? r.productName,
+          description: descriptions.get(productId) ?? descriptions.get(r.productId) ?? "",
         });
       }
     }
@@ -340,7 +383,30 @@ router.post("/catalog/recover-original", adminGuard, async (_req, res) => {
 router.get("/images", adminGuard, async (_req, res) => {
   try {
     const rows = await db.select().from(productImagesTable).orderBy(asc(productImagesTable.productId), asc(productImagesTable.position));
-    res.json(rows);
+    const legacyColors: Record<string, string> = {
+      p2: "Chocolate",
+      p7: "Celeste cielo",
+      p17: "Fucsia",
+      p21: "Rosado",
+      p22: "Chocolate",
+      p23: "Chocolate",
+      p24: "Negro",
+      p29: "Fucsia",
+      p30: "Verde botella",
+      p31: "Lila",
+      p32: "Celeste cielo",
+      p33: "Turquesa",
+      p34: "Beige",
+      p35: "Crudo",
+    };
+    res.json(rows.map(row => {
+      const productId = canonicalProductId(row.productId);
+      return {
+        ...row,
+        productId,
+        color: row.color ?? legacyColors[row.productId] ?? null,
+      };
+    }));
   } catch (err) {
     logger.error({ err }, "admin: images fetch failed");
     res.status(500).json({ error: "DB_ERROR" });

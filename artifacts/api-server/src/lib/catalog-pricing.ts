@@ -6,6 +6,17 @@ export const CUSTOM_ITEM_PRICES: Record<string, number> = {
 export const priceKey = (productId: string, size: string) =>
   `price_${productId}_${size.toLowerCase()}`;
 
+export function stockVariantId(productId: string, size: string, color?: string | null): string {
+  const normalizedColor = color?.trim().toLocaleLowerCase("es-CL")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  return normalizedColor
+    ? `${productId}-${size}-${normalizedColor}`
+    : `${productId}-${size}`;
+}
+
 export function positiveInteger(value: unknown): number | null {
   if (typeof value !== "number" && typeof value !== "string") return null;
   if (typeof value === "string" && !/^\d+$/.test(value.trim())) return null;
@@ -27,6 +38,7 @@ export interface CheckoutItem {
   size?: string;
   color?: string;
   quantity: number;
+  stockId?: string;
   unit_price?: number;
   currency_id?: string;
 }
@@ -41,7 +53,7 @@ export class CheckoutError extends Error {
 export function priceCheckout(
   items: CheckoutItem[],
   settings: Record<string, string>,
-  stocks: { productId: string; size: string; qty: number; productName: string }[],
+  stocks: { id?: string; productId: string; size: string; qty: number; productName: string }[],
 ) {
   if (!Array.isArray(items) || !items.length || items.length > 100) {
     throw new CheckoutError("INVALID_ITEMS", "El carrito no es válido.");
@@ -61,20 +73,34 @@ export function priceCheckout(
     const size = item.size ?? "";
     const price = resolvePrice(settings, item.productId, size);
     if (price === null) throw new CheckoutError("INVALID_PRODUCT", "Producto o talla no disponible.");
-    const stock = stocks.find(row => row.productId === item.productId && row.size === size);
+    const legacyId = stockVariantId(item.productId, size);
+    const variantStocks = stocks.filter(row =>
+      row.productId === item.productId && row.size === size && Boolean(row.id) && row.id !== legacyId,
+    );
+    const color = typeof item.color === "string" ? item.color.trim() : "";
+    const stock = variantStocks.length
+      ? variantStocks.find(row => row.id === stockVariantId(item.productId, size, color))
+      : stocks.find(row => row.productId === item.productId && row.size === size && (!row.id || row.id === legacyId));
     if (!item.productId.startsWith("custom-")) {
       if (!stock) throw new CheckoutError("INVALID_PRODUCT", "El producto ya no está disponible.");
-      const key = `${item.productId}-${size}`;
+      const key = stock.id ?? legacyId;
       const quantity = (quantities.get(key) ?? 0) + item.quantity;
       quantities.set(key, quantity);
       if (quantity > stock.qty) {
         throw new CheckoutError("OUT_OF_STOCK",
-          `Sin stock para ${stock.productName} (Talla ${size}). Quedan ${stock.qty} unidades.`,
-          { productId: item.productId, size, available: stock.qty });
+          `Sin stock para ${stock.productName}${color ? `, color ${color}` : ""} (Talla ${size}). Quedan ${stock.qty} unidades.`,
+          { productId: item.productId, size, color: color || null, available: stock.qty });
       }
     }
     const title = [stock?.productName ?? "Cuaderno veterinario personalizado", `Talla ${size}`, item.color].filter(Boolean).join(" · ");
-    return { ...item, title, size, unit_price: price, currency_id: "CLP" };
+    return {
+      ...item,
+      title,
+      size,
+      unit_price: price,
+      currency_id: "CLP",
+      ...(stock?.id ? { stockId: stock.id } : {}),
+    };
   });
   const subtotal = normalized.filter(item => item.productId !== "shipping")
     .reduce((total, item) => total + item.unit_price * item.quantity, 0);

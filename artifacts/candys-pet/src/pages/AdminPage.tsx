@@ -928,13 +928,14 @@ function ProductPreviewDialog({
 }
 
 /* ─────────────── STOCK TAB ─────────────── */
-type StockRow = { id: string; productId: string; productName: string; size: string; qty: number };
+type StockRow = { id: string; productId: string; productName: string; size: string; color: string | null; qty: number };
 
 function StockTab({ products }: { products: Product[] }) {
   const [rows, setRows] = useState<StockRow[]>([]);
   const [editing, setEditing] = useState<Record<string, number>>({});
   const [saving, setSaving] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
+  const [initializing, setInitializing] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -958,18 +959,39 @@ function StockTab({ products }: { products: Product[] }) {
     finally { setSaving(s => ({ ...s, [id]: false })); }
   };
 
+  const initializeVariants = async () => {
+    if (!confirm('Se crearán cinco unidades por color y talla para Bomber, Sofía y Premium. Los valores ya existentes no se reemplazarán. ¿Continuar?')) return;
+    setInitializing(true);
+    try {
+      const result = await api('POST', '/catalog/variants/initialize') as { inserted?: number };
+      toast.success(`Variantes preparadas. Nuevas combinaciones: ${result.inserted ?? 0}.`);
+      await load();
+    } catch {
+      toast.error('No se pudieron preparar las variantes');
+    } finally {
+      setInitializing(false);
+    }
+  };
+
   if (loading) return <Spinner />;
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <p className="text-sm" style={{ color: 'rgba(255,255,255,0.5)' }}>
-          Editá las unidades disponibles por talla. Los cambios se reflejan inmediatamente en la tienda.
+          Editá las unidades disponibles por color y talla. Los cambios se reflejan inmediatamente en la tienda.
         </p>
-        <button onClick={load} className="flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg transition-colors hover:bg-white/10"
-          style={{ color: 'rgba(255,255,255,0.6)' }}>
-          <RefreshCw className="w-3.5 h-3.5" /> Actualizar
-        </button>
+        <div className="flex items-center gap-2">
+          <button onClick={() => void initializeVariants()} disabled={initializing}
+            className="flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg transition-colors hover:bg-pink-500/20 disabled:opacity-50"
+            style={{ color: 'hsl(340 84% 70%)' }}>
+            <Plus className="w-3.5 h-3.5" /> {initializing ? 'Preparando…' : 'Preparar variantes'}
+          </button>
+          <button onClick={load} className="flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg transition-colors hover:bg-white/10"
+            style={{ color: 'rgba(255,255,255,0.6)' }}>
+            <RefreshCw className="w-3.5 h-3.5" /> Actualizar
+          </button>
+        </div>
       </div>
 
       {products.length === 0 && (
@@ -1009,7 +1031,9 @@ function StockTab({ products }: { products: Product[] }) {
                           {row.size}
                         </span>
                         <div>
-                          <p className="text-white text-sm font-medium">Talla {row.size}</p>
+                          <p className="text-white text-sm font-medium">
+                            {row.color ? `${row.color} · ` : ''}Talla {row.size}
+                          </p>
                           <p className="text-xs" style={{ color: oos ? '#f87171' : low ? '#fb923c' : '#4ade80' }}>
                             {oos ? '⛔ Agotado' : low ? `⚠️ Últimas ${val} unidades` : `✓ ${val} disponibles`}
                           </p>
@@ -1162,6 +1186,11 @@ function PricesTab({ products }: { products: Product[] }) {
 
 const DEFAULT_IMAGE_COLORS = ['Rosa', 'Rosa Chicle', 'Lila', 'Azul Cielo', 'Azul Rey', 'Azul Marino', 'Azul Celeste', 'Negro', 'Gris', 'Gris Marengo', 'Marino', 'Café'];
 const PRODUCT_IMAGE_COLORS: Record<string, string[]> = {
+  p12: ['Granitos', 'Rosado', 'Negro', 'Chocolate', 'Crudo'],
+  p25: ['Mostaza', 'Ocre', 'Celeste cielo', 'Verde botella', 'Lila', 'Fucsia', 'Beige', 'Turquesa'],
+  p26: ['Blanco'],
+  p7: ['Celeste cielo'],
+  p17: ['Fucsia'],
   p6: ['Azul Marino', 'Gris Marengo', 'Negro', 'Azul Celeste', 'Café'],
   p2: ['Azul Marino', 'Gris Marengo', 'Negro', 'Azul Celeste', 'Café'],
   p4: ['Negro', 'Gris', 'Marino', 'Café'],

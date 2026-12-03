@@ -29,7 +29,10 @@ const LOCAL_IMAGES: Record<string, string> = {
 // p6 is the old duplicate of the current all-season Bomber product (p12).
 // p1 was the removed classic model and remains blocked defensively in case an
 // older API response or cached database row is ever returned.
-const HIDDEN_PRODUCT_IDS = new Set(['p1', 'p6']);
+const HIDDEN_PRODUCT_IDS = new Set([
+  'p1', 'p2', 'p6', 'p9', 'p21', 'p22', 'p23', 'p24', 'p35',
+  'p7', 'p17', 'p27', 'p29', 'p30', 'p31', 'p32', 'p33', 'p34',
+]);
 
 const SIZE_INFO: Record<string, string> = {
   M: 'Desde 2 meses · hasta 4 kg',
@@ -45,24 +48,57 @@ const SIZE_TUBULAR: Record<string, string> = {
 const KNOWN_PRODUCTS = [
   {
     id: 'p12',
-    name: 'Porta mascotaTela Bomber todas las temporadas (semi elastizada)',
+    name: 'Porta mascota Bomber simple',
     badge: 'Más vendido',
     badgeStyle: { background: 'linear-gradient(135deg, hsl(340 84% 50%), hsl(340 84% 40%))' },
     description:
-      'Tela liviana semi elastizada, suave y repelente a lloviznas para todas las temporadas. Forrada por dentro en algodón transpirable.',
+      'Tela Bomber semi elasticada, liviana y suave para todas las temporadas. Incluye cinta interior de seguridad y mosquetón para anclar al arnés.',
     image: bestSellerImg,
     imgPosition: 'center 20%',
-    colors: ['Azul Marino', 'Gris Marengo', 'Negro', 'Azul Celeste', 'Café'],
-    colorSwatches: ['#1B2A4A', '#4A4A4A', '#111111', '#6BBFDF', '#7B5C3E'],
+    colors: ['Granitos', 'Rosado', 'Negro', 'Chocolate', 'Crudo'],
+    colorSwatches: ['#8B7868', '#D84B86', '#111111', '#5D3828', '#E5D4B4'],
     features: [
       'Tela liviana semi elastizada y suave',
-      'Repelente a lloviznas',
       'Para todas las temporadas',
-      'Forro interior algodón transpirable',
-      'Correa ajustable acolchada',
+      'Cinta de seguridad interior',
+      'Mosquetón para anclar al arnés',
       'Paseos cotidianos: útil en lugares con mucha gente, transporte público o cuando tu mascota se cansa de caminar',
       'Talla M: desde 2 meses hasta 4 kg',
       'Talla L: hasta 10 kg — caben 2 perritos',
+    ],
+  },
+  {
+    id: 'p25',
+    name: 'Porta mascota Sofía simple',
+    badge: 'Doble cara',
+    badgeStyle: { background: 'linear-gradient(135deg, hsl(186 82% 42%), hsl(186 82% 32%))' },
+    description: 'Tela Sofía liviana y semi elasticada, con cinta interior de seguridad y mosquetón para anclar al arnés.',
+    image: '',
+    imgPosition: 'center',
+    colors: ['Mostaza', 'Ocre', 'Celeste cielo', 'Verde botella', 'Lila', 'Fucsia', 'Beige', 'Turquesa'],
+    colorSwatches: ['#C99A24', '#B97732', '#8ECBE5', '#204D3A', '#B9A0D6', '#D72B88', '#DCCBB0', '#2DB6B0'],
+    features: [
+      'Tela Sofía liviana y semi elasticada',
+      'Cinta de seguridad interior y mosquetón',
+      'Talla M: hasta 4 kg',
+      'Talla L: hasta 10 kg',
+    ],
+  },
+  {
+    id: 'p26',
+    name: 'Porta mascota Premium — 3 medidas de seguridad',
+    badge: 'Máxima seguridad',
+    badgeStyle: { background: 'linear-gradient(135deg, hsl(38 92% 48%), hsl(25 76% 38%))' },
+    description: 'Incluye cinta de seguridad interior con mosquetón, broches laterales y cinta inferior tipo banano.',
+    image: '',
+    imgPosition: 'center',
+    colors: ['Blanco'],
+    colorSwatches: ['#F2EFE9'],
+    features: [
+      'Cinta interior con mosquetón',
+      'Broches laterales en el cuello',
+      'Cinta inferior tipo banano',
+      'Tres medidas de seguridad',
     ],
   },
   {
@@ -151,7 +187,7 @@ export function Products() {
   // The bundled products are only a fallback while the API is unavailable.
   const products = useMemo<ProductData[]>(() => {
     const apiProducts = catalog.catalog.products.filter(product => !HIDDEN_PRODUCT_IDS.has(product.id));
-    if (!catalog.ready) return KNOWN_PRODUCTS;
+    if (!catalog.ready) return KNOWN_PRODUCTS.filter(product => !HIDDEN_PRODUCT_IDS.has(product.id));
 
     return apiProducts.map(p => {
       const known = KNOWN_PRODUCTS.find(k => k.id === p.id);
@@ -387,11 +423,13 @@ function ProductCard({
   const currentPrice = catalog.getPrice(selectedSize, product.id);
   // Dynamic image gallery from admin panel, fallback to the bundled asset.
   const uploadedImages = catalog.catalog.images[product.id] ?? [];
-  const galleryImages = uploadedImages.length > 0
-    ? uploadedImages
-    : [{ url: LOCAL_IMAGES[product.id] ?? product.image, color: null }];
-  const safeGalleryIndex = Math.min(galleryIndex, galleryImages.length - 1);
-  const currentGalleryImage = galleryImages[safeGalleryIndex];
+  const localImage = LOCAL_IMAGES[product.id] ?? product.image;
+  const galleryImages = [
+    ...(localImage ? [{ url: localImage, color: null }] : []),
+    ...uploadedImages,
+  ];
+  const safeGalleryIndex = galleryImages.length ? Math.min(galleryIndex, galleryImages.length - 1) : 0;
+  const currentGalleryImage = galleryImages[safeGalleryIndex] ?? { url: '', color: null };
   const displayImage = currentGalleryImage.url;
   const currentImageColor = currentGalleryImage.color;
 
@@ -403,9 +441,9 @@ function ProductCard({
     if (currentImageColor) setSelectedColor(currentImageColor);
   }, [currentImageColor]);
 
-  const outOfStock = stock.isOutOfStock(product.id, selectedSize);
-  const lowStock = stock.isLowStock(product.id, selectedSize);
-  const qtyLeft = stock.getQty(product.id, selectedSize);
+    const outOfStock = stock.isOutOfStock(product.id, selectedSize, selectedColor);
+    const lowStock = stock.isLowStock(product.id, selectedSize, selectedColor);
+    const qtyLeft = stock.getQty(product.id, selectedSize, selectedColor);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!cardRef.current) return;
@@ -717,9 +755,9 @@ function ProductCard({
                 </div>
                 <div className="flex gap-3">
                   {(['M', 'L'] as const).map((size) => {
-                    const oos = stock.isOutOfStock(product.id, size);
-                    const low = stock.isLowStock(product.id, size);
-                    const qty = stock.getQty(product.id, size);
+                    const oos = stock.isOutOfStock(product.id, size, selectedColor);
+                    const low = stock.isLowStock(product.id, size, selectedColor);
+                    const qty = stock.getQty(product.id, size, selectedColor);
                     return (
                       <button
                         key={size}
