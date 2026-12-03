@@ -9,6 +9,72 @@ export const MODEL_PRICE_DEFAULTS: Record<string, Record<"M" | "L", number>> = {
 export const priceKey = (productId: string, size: string) =>
   `price_${productId}_${size.toLowerCase()}`;
 
+type ShippingDeliveryType = "home" | "branch";
+type ShippingCoverage = "north" | "center-south" | "austral";
+
+const NORTH_REGIONS = new Set([
+  "Región de Arica y Parinacota",
+  "Región de Tarapacá",
+  "Región de Antofagasta",
+]);
+const AUSTRAL_REGIONS = new Set([
+  "Región de Aysén del General Carlos Ibáñez del Campo",
+  "Región de Magallanes y de la Antártica Chilena",
+]);
+const FREE_SHIPPING_REGIONS = new Set([
+  "Región Metropolitana",
+  "Región del Libertador General Bernardo O'Higgins",
+  "Región del Maule",
+  "Región de Ñuble",
+  "Región del Biobío",
+  "Región de La Araucanía",
+  "Región de Los Ríos",
+  "Región de Los Lagos",
+  "Región de Aysén del General Carlos Ibáñez del Campo",
+]);
+const SHIPPING_RATES: Record<ShippingCoverage, Record<ShippingDeliveryType, number>> = {
+  "center-south": { branch: 3960, home: 4150 },
+  north: { branch: 4770, home: 5030 },
+  austral: { branch: 5050, home: 5300 },
+};
+
+const SHIPPING_REGIONS = new Set([
+  "Región de Arica y Parinacota",
+  "Región de Tarapacá",
+  "Región de Antofagasta",
+  "Región de Atacama",
+  "Región de Coquimbo",
+  "Región de Valparaíso",
+  "Región Metropolitana",
+  "Región del Libertador General Bernardo O'Higgins",
+  "Región del Maule",
+  "Región de Ñuble",
+  "Región del Biobío",
+  "Región de La Araucanía",
+  "Región de Los Ríos",
+  "Región de Los Lagos",
+  "Región de Aysén del General Carlos Ibáñez del Campo",
+  "Región de Magallanes y de la Antártica Chilena",
+]);
+
+export function getShippingCoverage(region: string): ShippingCoverage | null {
+  if (!SHIPPING_REGIONS.has(region)) return null;
+  if (NORTH_REGIONS.has(region)) return "north";
+  if (AUSTRAL_REGIONS.has(region)) return "austral";
+  return "center-south";
+}
+
+export function calculateShippingCost(input: {
+  region: string;
+  deliveryType: ShippingDeliveryType;
+  subtotal: number;
+}): number {
+  const coverage = getShippingCoverage(input.region);
+  if (!coverage) throw new CheckoutError("INVALID_SHIPPING", "La región de despacho no está cubierta.");
+  if (input.subtotal > 49900 && FREE_SHIPPING_REGIONS.has(input.region)) return 0;
+  return SHIPPING_RATES[coverage][input.deliveryType];
+}
+
 export function stockVariantId(productId: string, size: string, color?: string | null): string {
   const normalizedColor = color?.trim().toLocaleLowerCase("es-CL")
     .normalize("NFD")
@@ -46,6 +112,12 @@ export interface CheckoutItem {
   currency_id?: string;
 }
 
+export interface CheckoutFulfillment {
+  method?: string;
+  region?: string;
+  deliveryType?: ShippingDeliveryType;
+}
+
 export class CheckoutError extends Error {
   constructor(public code: string, message: string, public details: Record<string, unknown> = {}) {
     super(message);
@@ -57,12 +129,22 @@ export function priceCheckout(
   items: CheckoutItem[],
   settings: Record<string, string>,
   stocks: { id?: string; productId: string; size: string; qty: number; productName: string }[],
+  fulfillment?: CheckoutFulfillment,
 ) {
   if (!Array.isArray(items) || !items.length || items.length > 100) {
     throw new CheckoutError("INVALID_ITEMS", "El carrito no es válido.");
   }
   const quantities = new Map<string, number>();
   let shippingCount = 0;
+  const hasShippingItem = items.some(item => item?.productId === "shipping");
+  if ((fulfillment?.method === "shipping") !== hasShippingItem) {
+    throw new CheckoutError("INVALID_SHIPPING", "Revisa el tipo de entrega y el despacho del pedido.");
+  }
+  if (hasShippingItem &&
+    (!fulfillment?.region || !fulfillment.deliveryType ||
+      !["home", "branch"].includes(fulfillment.deliveryType))) {
+    throw new CheckoutError("INVALID_SHIPPING", "Selecciona región y domicilio o sucursal.");
+  }
   const normalized = items.map(item => {
     if (!item || typeof item.productId !== "string" || !Number.isSafeInteger(item.quantity) || item.quantity < 1) {
       throw new CheckoutError("INVALID_ITEMS", "La cantidad debe ser un entero positivo.");
@@ -71,7 +153,13 @@ export function priceCheckout(
       if (++shippingCount > 1 || item.quantity !== 1) {
         throw new CheckoutError("INVALID_ITEMS", "Solo se admite un despacho por pedido.");
       }
-      return { ...item, title: typeof item.title === "string" ? item.title : "Despacho", size: "", unit_price: 0, currency_id: "CLP" };
+      return {
+        ...item,
+        title: `Despacho ${fulfillment?.deliveryType === "branch" ? "a sucursal" : "a domicilio"}`,
+        size: "",
+        unit_price: 0,
+        currency_id: "CLP",
+      };
     }
     const size = item.size ?? "";
     const price = resolvePrice(settings, item.productId, size);
@@ -114,7 +202,14 @@ export function priceCheckout(
   if (!Number.isSafeInteger(subtotal) || subtotal <= 0) {
     throw new CheckoutError("INVALID_ITEMS", "El total del carrito no es válido.");
   }
+  const shippingCost = hasShippingItem
+    ? calculateShippingCost({
+        region: fulfillment!.region!,
+        deliveryType: fulfillment!.deliveryType!,
+        subtotal,
+      })
+    : null;
   return normalized.map(item => item.productId === "shipping"
-    ? { ...item, unit_price: subtotal > 49900 ? 0 : 3500 }
+    ? { ...item, unit_price: shippingCost! }
     : item);
 }

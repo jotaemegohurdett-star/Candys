@@ -27,7 +27,7 @@ const navColumns = [
 
 const trustBadges = [
   { icon: '🔒', title: 'Pago Seguro',       desc: 'Transferencia o efectivo coordinado' },
-  { icon: '📦', title: 'Despachos en Chile', desc: 'RM hasta XI: $3.500 · otras regiones por WhatsApp' },
+  { icon: '📦', title: 'Despachos en Chile', desc: 'Tarifa por región · domicilio o sucursal en el carrito' },
   { icon: '🔄', title: 'Cambios sin costo', desc: 'Si la talla no queda perfecta' },
   { icon: '✂️', title: 'Hecho a pedido',   desc: 'Colores y telas personalizadas' },
 ];

@@ -5,12 +5,14 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { CheckoutFulfillmentDeliveryType } from './checkoutFulfillmentDeliveryType';
 import type { CheckoutFulfillmentMethod } from './checkoutFulfillmentMethod';
 
 export interface CheckoutFulfillment {
   method: CheckoutFulfillmentMethod;
   /** @maxLength 80 */
   provider?: string;
+  deliveryType?: CheckoutFulfillmentDeliveryType;
   /** @maxLength 120 */
   recipient?: string;
   /** @maxLength 240 */

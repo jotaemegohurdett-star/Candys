@@ -113,10 +113,19 @@ export const CheckoutFulfillmentMethod = {
   pickup: 'pickup',
 } as const;
 
+export type CheckoutFulfillmentDeliveryType = typeof CheckoutFulfillmentDeliveryType[keyof typeof CheckoutFulfillmentDeliveryType];
+
+
+export const CheckoutFulfillmentDeliveryType = {
+  home: 'home',
+  branch: 'branch',
+} as const;
+
 export interface CheckoutFulfillment {
   method: CheckoutFulfillmentMethod;
   /** @maxLength 80 */
   provider?: string;
+  deliveryType?: CheckoutFulfillmentDeliveryType;
   /** @maxLength 120 */
   recipient?: string;
   /** @maxLength 240 */

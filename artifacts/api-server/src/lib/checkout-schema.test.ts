@@ -13,3 +13,10 @@ test("checkout rejects malformed customer emails", () => {
   assert.equal(emailSchema.safeParse("mal-correo").success, false);
   assert.equal(emailSchema.safeParse("texto@dominio").success, false);
 });
+
+test("checkout accepts the domicile or branch shipping choices", () => {
+  const fulfillmentSchema = CreatePaymentPreferenceBody.shape.fulfillment;
+  assert.equal(fulfillmentSchema.safeParse({ method: "shipping", deliveryType: "home" }).success, true);
+  assert.equal(fulfillmentSchema.safeParse({ method: "shipping", deliveryType: "branch" }).success, true);
+  assert.equal(fulfillmentSchema.safeParse({ method: "shipping", deliveryType: "invalid" }).success, false);
+});

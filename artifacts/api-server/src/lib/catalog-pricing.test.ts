@@ -13,8 +13,8 @@ const item = (overrides: Partial<CheckoutItem> = {}): CheckoutItem => ({
   productId: "p5", title: "Título del navegador", size: "M", quantity: 1, unit_price: 1, ...overrides,
 });
 const shipping = item({ productId: "shipping", size: undefined, title: "Despacho", quantity: 1, unit_price: 1 });
-const throwsCode = (items: CheckoutItem[], code: string) =>
-  assert.throws(() => priceCheckout(items, settings, stocks), error => error instanceof CheckoutError && error.code === code);
+const throwsCode = (items: CheckoutItem[], code: string, fulfillment?: Parameters<typeof priceCheckout>[3]) =>
+  assert.throws(() => priceCheckout(items, settings, stocks, fulfillment), error => error instanceof CheckoutError && error.code === code);
 
 test("product overrides are isolated and old products retain their global prices", () => {
   assert.equal(priceKey("p5", "M"), "price_p5_m");
@@ -44,11 +44,56 @@ test("browser price, title and currency are not authoritative", () => {
   assert.equal(priced.title, "Bolso nuevo · Talla M");
 });
 
-test("shipping includes every unit and respects the existing strict threshold", () => {
-  assert.equal(priceCheckout([item({ size: "L", quantity: 2 }), shipping], settings, stocks)[1].unit_price, 0);
-  assert.equal(priceCheckout([item({ quantity: 2 }), shipping], settings, stocks)[1].unit_price, 3500);
-  assert.equal(priceCheckout([item(), shipping], { ...settings, price_p5_m: "49900" }, stocks)[1].unit_price, 3500);
-  assert.equal(priceCheckout([item(), shipping], { ...settings, price_p5_m: "49901" }, stocks)[1].unit_price, 0);
+test("shipping uses the fixed Montaña rates by coverage and delivery choice", () => {
+  const atHome = { method: "shipping", region: "Región Metropolitana", deliveryType: "home" } as const;
+  const atBranch = { ...atHome, deliveryType: "branch" } as const;
+  const north = { ...atHome, region: "Región de Arica y Parinacota" } as const;
+  const austral = { ...atHome, region: "Región de Magallanes y de la Antártica Chilena" } as const;
+
+  assert.equal(priceCheckout([item(), shipping], settings, stocks, atHome)[1].unit_price, 4150);
+  assert.equal(priceCheckout([item(), shipping], settings, stocks, atBranch)[1].unit_price, 3960);
+  assert.equal(priceCheckout([item(), shipping], settings, stocks, north)[1].unit_price, 5030);
+  assert.equal(priceCheckout([item(), shipping], settings, stocks, { ...north, deliveryType: "branch" })[1].unit_price, 4770);
+  assert.equal(priceCheckout([item(), shipping], settings, stocks, austral)[1].unit_price, 5300);
+  assert.equal(priceCheckout([item(), shipping], settings, stocks, { ...austral, deliveryType: "branch" })[1].unit_price, 5050);
+});
+
+test("existing free-shipping promotion remains only in its covered regions", () => {
+  const home = { method: "shipping", region: "Región Metropolitana", deliveryType: "home" } as const;
+  const outsidePromo = { ...home, region: "Región de Arica y Parinacota" } as const;
+  assert.equal(priceCheckout([item({ size: "L", quantity: 2 }), shipping], settings, stocks, home)[1].unit_price, 0);
+  assert.equal(priceCheckout([item({ quantity: 2 }), shipping], settings, stocks, home)[1].unit_price, 4150);
+  assert.equal(priceCheckout([item(), shipping], { ...settings, price_p5_m: "49900" }, stocks, home)[1].unit_price, 4150);
+  assert.equal(priceCheckout([item(), shipping], { ...settings, price_p5_m: "49901" }, stocks, home)[1].unit_price, 0);
+  assert.equal(priceCheckout([item({ size: "L", quantity: 2 }), shipping], settings, stocks, outsidePromo)[1].unit_price, 5030);
+});
+
+test("shipping checkout requires an allowed region, modality and matching shipping line", () => {
+  throwsCode([item(), shipping], "INVALID_SHIPPING");
+  assert.throws(
+    () => priceCheckout([item(), shipping], settings, stocks, {
+      method: "shipping",
+      region: "Región Metropolitana",
+      deliveryType: "pickup" as never,
+    }),
+    error => error instanceof CheckoutError && error.code === "INVALID_SHIPPING",
+  );
+  assert.throws(
+    () => priceCheckout([item(), shipping], settings, stocks, {
+      method: "shipping",
+      region: "Región de Isla de Pascua",
+      deliveryType: "home",
+    }),
+    error => error instanceof CheckoutError && error.code === "INVALID_SHIPPING",
+  );
+  assert.throws(
+    () => priceCheckout([item()], settings, stocks, {
+      method: "shipping",
+      region: "Región Metropolitana",
+      deliveryType: "home",
+    }),
+    error => error instanceof CheckoutError && error.code === "INVALID_SHIPPING",
+  );
 });
 
 test("different colors aggregate into the same stock variant", () => {
@@ -129,9 +174,10 @@ test("deleted products, untracked variants and unknown custom products are rejec
 
 test("quantities and shipping lines cannot change the total illicitly", () => {
   for (const quantity of [0, -1, 1.5, NaN, Infinity]) throwsCode([item({ quantity })], "INVALID_ITEMS");
-  throwsCode([item(), shipping, shipping], "INVALID_ITEMS");
-  throwsCode([item(), { ...shipping, quantity: 2 }], "INVALID_ITEMS");
-  throwsCode([shipping], "INVALID_ITEMS");
+  const fulfillment = { method: "shipping", region: "Región Metropolitana", deliveryType: "home" } as const;
+  throwsCode([item(), shipping, shipping], "INVALID_ITEMS", fulfillment);
+  throwsCode([item(), { ...shipping, quantity: 2 }], "INVALID_ITEMS", fulfillment);
+  throwsCode([shipping], "INVALID_ITEMS", fulfillment);
   throwsCode([], "INVALID_ITEMS");
 });
 

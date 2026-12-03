@@ -7,9 +7,11 @@ import { WA_NUMBER } from '../lib/constants';
 import {
   CHILE_REGIONS,
   FREE_SHIPPING_THRESHOLD,
-  SHIPPING_COST,
   SHIPPING_PROVIDERS,
-  isFixedRateShippingRegion,
+  SHIPPING_COVERAGE_LABELS,
+  getShippingCoverage,
+  getShippingCost,
+  type DeliveryType,
   type ShippingProviderId,
 } from '../lib/shipping';
 
@@ -105,17 +107,24 @@ export function CartDrawer() {
   const [wantsShipping, setWantsShipping] = useState(false);
   const [shippingProvider, setShippingProvider] = useState<ShippingProviderId>('blue-express');
   const [customer, setCustomer] = useState({ name: '', email: '', phone: '' });
-  const [delivery, setDelivery] = useState({ recipient: '', address: '', comuna: '', region: '', instructions: '' });
+  const [delivery, setDelivery] = useState({
+    recipient: '',
+    address: '',
+    comuna: '',
+    region: '',
+    deliveryType: '' as DeliveryType | '',
+    instructions: '',
+  });
 
   // Retiro presencial nunca paga despacho
   const shippingRequested = wantsShipping && paymentMethod !== 'presencial';
-  const fixedRateRegion = isFixedRateShippingRegion(delivery.region);
-  const needsRegionSelection = shippingRequested && !delivery.region;
-  const needsShippingQuote = shippingRequested && Boolean(delivery.region) && !fixedRateRegion;
-  const freeShipping = shippingRequested && fixedRateRegion && totalPrice > FREE_SHIPPING_THRESHOLD;
-  const shippingApplies = shippingRequested && fixedRateRegion && !freeShipping;
-  const shippingCost = shippingApplies ? SHIPPING_COST : 0;
-  const grandTotal = totalPrice + shippingCost;
+  const shippingCost = shippingRequested
+    ? getShippingCost(delivery.region, delivery.deliveryType, totalPrice)
+    : 0;
+  const shippingCoverage = delivery.region ? getShippingCoverage(delivery.region) : null;
+  const needsShippingSelection = shippingRequested && (!delivery.region || !delivery.deliveryType);
+  const freeShipping = shippingRequested && shippingCost === 0;
+  const grandTotal = totalPrice + (shippingCost ?? 0);
 
   const handleSetPaymentMethod = (m: PaymentMethod) => {
     setPaymentMethod(m);
@@ -139,7 +148,10 @@ export function CartDrawer() {
         const provider = SHIPPING_PROVIDERS.find((option) => option.id === shippingProvider);
         message += freeShipping
           ? `- Despacho con ${provider?.name ?? 'transportista seleccionado'} — GRATIS (compra sobre $49.900)\n`
-          : `- Despacho con ${provider?.name ?? 'transportista seleccionado'} — $${SHIPPING_COST.toLocaleString('es-CL')}\n`;
+          : `- Despacho ${delivery.deliveryType === 'branch' ? 'a sucursal' : 'a domicilio'} con ${provider?.name ?? 'transportista seleccionado'} — $${(shippingCost ?? 0).toLocaleString('es-CL')}\n`;
+        if (delivery.address) message += `Sucursal/dirección: ${delivery.address}\n`;
+        if (delivery.comuna) message += `Comuna: ${delivery.comuna}\n`;
+        if (delivery.region) message += `Región: ${delivery.region}\n`;
       }
       message += `\nTotal: $${grandTotal.toLocaleString('es-CL')}\n`;
 
@@ -153,24 +165,8 @@ export function CartDrawer() {
 
       return `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(message)}`;
     },
-    [items, grandTotal, freeShipping, shippingRequested, shippingProvider],
+    [items, grandTotal, freeShipping, shippingRequested, shippingProvider, shippingCost, delivery],
   );
-
-  const buildShippingQuoteWaLink = useCallback(() => {
-    let message = `Hola Candy's Pet! 🐾 Quiero cotizar el despacho antes de pagar:\n\n`;
-    for (const item of items) {
-      message += `- ${item.quantity}x ${item.name}`;
-      if (item.size) message += ` (Talla: ${item.size})`;
-      if (item.color) message += ` (Color: ${item.color})`;
-      message += ` — $${(item.price * item.quantity).toLocaleString('es-CL')}\n`;
-    }
-    message += `\nSubtotal productos: $${totalPrice.toLocaleString('es-CL')}`;
-    message += `\nComuna: ${delivery.comuna || 'por indicar'}`;
-    message += `\nRegión: ${delivery.region || 'por indicar'}`;
-    if (delivery.address) message += `\nDirección: ${delivery.address}`;
-    message += '\n\n¿Me confirman la tarifa de despacho y el total antes de pagar?';
-    return `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(message)}`;
-  }, [items, totalPrice, delivery.address, delivery.comuna, delivery.region]);
 
   const handleMpCheckout = useCallback(async () => {
     setCheckoutError(null);
@@ -182,8 +178,8 @@ export function CartDrawer() {
       toast.error('Completa dirección, comuna y región para el despacho.');
       return;
     }
-    if (shippingRequested && !isFixedRateShippingRegion(delivery.region)) {
-      toast.error('Esta región requiere cotizar el despacho por WhatsApp antes de pagar.');
+    if (shippingRequested && !delivery.deliveryType) {
+      toast.error('Selecciona despacho a domicilio o sucursal.');
       return;
     }
     setLoadingMp(true);
@@ -204,9 +200,9 @@ export function CartDrawer() {
             })),
             ...(shippingRequested ? [{
               productId: 'shipping',
-              title: `Despacho con ${SHIPPING_PROVIDERS.find((option) => option.id === shippingProvider)?.name ?? 'transportista seleccionado'}`,
+              title: `Despacho ${delivery.deliveryType === 'branch' ? 'a sucursal' : 'a domicilio'}`,
               quantity: 1,
-              unit_price: shippingCost,
+              unit_price: shippingCost ?? 0,
               currency_id: 'CLP',
             }] : []),
           ],
@@ -218,6 +214,7 @@ export function CartDrawer() {
           fulfillment: {
             method: shippingRequested ? 'shipping' : 'pickup',
             provider: shippingRequested ? SHIPPING_PROVIDERS.find((option) => option.id === shippingProvider)?.name : undefined,
+            deliveryType: shippingRequested ? delivery.deliveryType : undefined,
             recipient: shippingRequested ? delivery.recipient.trim() || customer.name.trim() : undefined,
             address: shippingRequested ? delivery.address.trim() : undefined,
             comuna: shippingRequested ? delivery.comuna.trim() : undefined,
@@ -423,7 +420,6 @@ export function CartDrawer() {
                           <p className="mb-2 mt-3 text-xs font-bold uppercase tracking-wider text-muted-foreground">Datos de despacho</p>
                           <div className="grid gap-2">
                             <input aria-label="Nombre de quien recibe" autoComplete="shipping name" maxLength={120} value={delivery.recipient} onChange={e => setDelivery(v => ({ ...v, recipient: e.target.value }))} placeholder="Quién recibe (si es otra persona)" className="rounded-lg border border-border bg-white px-3 py-2 text-sm" />
-                            <input aria-label="Dirección de despacho" autoComplete="shipping street-address" maxLength={240} value={delivery.address} onChange={e => setDelivery(v => ({ ...v, address: e.target.value }))} placeholder="Calle y número" className="rounded-lg border border-border bg-white px-3 py-2 text-sm" />
                             <div className="grid grid-cols-2 gap-2">
                               <input aria-label="Comuna" autoComplete="shipping address-level2" maxLength={120} value={delivery.comuna} onChange={e => setDelivery(v => ({ ...v, comuna: e.target.value }))} placeholder="Comuna" className="min-w-0 rounded-lg border border-border bg-white px-3 py-2 text-sm" />
                               <select
@@ -440,6 +436,42 @@ export function CartDrawer() {
                                 {CHILE_REGIONS.map(region => <option key={region} value={region}>{region}</option>)}
                               </select>
                             </div>
+                            <div className="grid grid-cols-2 gap-2">
+                              {([
+                                { value: 'home', label: 'A domicilio' },
+                                { value: 'branch', label: 'A sucursal' },
+                              ] as const).map(option => (
+                                <button
+                                  key={option.value}
+                                  type="button"
+                                  onClick={() => setDelivery(v => ({ ...v, deliveryType: option.value }))}
+                                  aria-pressed={delivery.deliveryType === option.value}
+                                  className={`rounded-lg border px-3 py-2 text-sm font-semibold transition ${
+                                    delivery.deliveryType === option.value
+                                      ? 'border-primary bg-primary/5 text-primary'
+                                      : 'border-border bg-white hover:border-primary/40'
+                                  }`}
+                                >
+                                  {option.label}
+                                </button>
+                              ))}
+                            </div>
+                            {shippingCoverage && (
+                              <p className="text-[11px] text-muted-foreground">
+                                Cobertura: {SHIPPING_COVERAGE_LABELS[shippingCoverage]}
+                              </p>
+                            )}
+                            {delivery.deliveryType && (
+                              <input
+                                aria-label={delivery.deliveryType === 'branch' ? 'Sucursal de despacho' : 'Dirección de despacho'}
+                                autoComplete={delivery.deliveryType === 'home' ? 'shipping street-address' : 'off'}
+                                maxLength={240}
+                                value={delivery.address}
+                                onChange={e => setDelivery(v => ({ ...v, address: e.target.value }))}
+                                placeholder={delivery.deliveryType === 'branch' ? 'Nombre o dirección de la sucursal' : 'Calle y número'}
+                                className="rounded-lg border border-border bg-white px-3 py-2 text-sm"
+                              />
+                            )}
                             <input aria-label="Instrucciones de despacho" maxLength={500} value={delivery.instructions} onChange={e => setDelivery(v => ({ ...v, instructions: e.target.value }))} placeholder="Referencia o instrucciones (opcional)" className="rounded-lg border border-border bg-white px-3 py-2 text-sm" />
                           </div>
                         </>
@@ -461,17 +493,15 @@ export function CartDrawer() {
                     >
                       <span className="flex items-center gap-2 font-semibold">
                         🚚 Agregar despacho
-                        <span className="text-xs font-normal text-muted-foreground">RM a XI · otras regiones por WhatsApp</span>
+                        <span className="text-xs font-normal text-muted-foreground">Tarifa según región y tipo de entrega</span>
                       </span>
                       <span className="flex items-center gap-2">
                         <span className="font-bold">
-                          {!delivery.region
-                            ? 'Según región'
-                            : needsShippingQuote
-                              ? 'Cotizar'
-                              : freeShipping
-                                ? 'Gratis'
-                                : `+$${SHIPPING_COST.toLocaleString('es-CL')}`}
+                          {!delivery.region || !delivery.deliveryType
+                            ? delivery.region ? 'Elige domicilio o sucursal' : 'Según región'
+                            : freeShipping
+                              ? 'Gratis'
+                              : `+$${shippingCost?.toLocaleString('es-CL')}`}
                         </span>
                         <span
                           className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors ${
@@ -492,22 +522,13 @@ export function CartDrawer() {
                     </div>
                   )}
 
-                  {wantsShipping && needsShippingQuote && (
-                    <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
-                      <p className="font-semibold">Esta región requiere cotizar el despacho.</p>
-                      <p className="mt-1 text-xs leading-relaxed">
-                        Te confirmaremos la tarifa y el total por WhatsApp antes del pago. El carrito no aplicará automáticamente los $3.500.
-                      </p>
-                    </div>
-                  )}
-
-                  {needsRegionSelection && (
+                  {needsShippingSelection && (
                     <p className="rounded-xl border border-border/60 bg-muted/30 p-3 text-xs text-muted-foreground">
-                      Selecciona tu región en los datos de despacho para ver la tarifa y continuar.
+                      Selecciona tu región y si prefieres domicilio o sucursal para ver la tarifa.
                     </p>
                   )}
 
-                  {wantsShipping && !needsShippingQuote && (
+                  {wantsShipping && (
                     <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
                       <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
                         Elige tu servicio de despacho
@@ -532,13 +553,13 @@ export function CartDrawer() {
                             />
                             <span className="text-[9px] font-semibold text-foreground">{provider.name}</span>
                             <span className="text-center text-[8px] leading-tight text-muted-foreground">
-                              RM a XI Región · $3.500
+                              Tarifa según región y entrega
                             </span>
                           </button>
                         ))}
                       </div>
                       <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
-                        En regiones fuera de esta cobertura, cotiza por WhatsApp antes de pagar. Despacho gratis sobre $49.900 dentro de la cobertura fija.
+                        El despacho gratis sobre $49.900 se mantiene en las regiones actualmente cubiertas.
                       </p>
                     </div>
                   )}
@@ -553,29 +574,24 @@ export function CartDrawer() {
                       <div className="flex items-center justify-between text-xs text-muted-foreground">
                         <span>Despacho</span>
                         <span>
-                          {needsShippingQuote
-                            ? 'Por cotizar'
-                            : !delivery.region
-                              ? 'Selecciona región'
-                              : freeShipping
-                                ? 'Gratis'
-                                : `+$${SHIPPING_COST.toLocaleString('es-CL')}`}
+                           {!delivery.region || !delivery.deliveryType
+                             ? 'Selecciona región y entrega'
+                             : freeShipping
+                               ? 'Gratis'
+                               : `+$${shippingCost?.toLocaleString('es-CL')}`}
                         </span>
                       </div>
                     )}
                     <div className="flex items-center justify-between pt-1 border-t border-border/50">
-                      <span className="text-muted-foreground text-sm">{needsShippingQuote || needsRegionSelection ? 'Subtotal' : 'Total'}</span>
+                       <span className="text-muted-foreground text-sm">{needsShippingSelection ? 'Subtotal' : 'Total'}</span>
                       <span className="text-2xl font-bold font-heading">
                         ${grandTotal.toLocaleString('es-CL')}
                       </span>
                     </div>
-                    {needsShippingQuote && (
-                      <p className="text-right text-[11px] text-amber-700">El total final se confirma al cotizar.</p>
-                    )}
                   </div>
 
                   {/* Payment selector */}
-                  {!needsShippingQuote && !needsRegionSelection && <div>
+                   {!needsShippingSelection && <div>
                     <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-2">
                       Método de pago
                     </p>
@@ -601,12 +617,12 @@ export function CartDrawer() {
                   </div>}
 
                   {/* Method description */}
-                  {!needsShippingQuote && !needsRegionSelection && <div className="text-xs text-muted-foreground bg-muted/40 rounded-xl px-4 py-3 leading-relaxed">
+                   {!needsShippingSelection && <div className="text-xs text-muted-foreground bg-muted/40 rounded-xl px-4 py-3 leading-relaxed">
                     {METHOD_INFO[paymentMethod]}
                   </div>}
 
                   {/* CTA */}
-                  {checkoutError && !needsShippingQuote && !needsRegionSelection && (
+                   {checkoutError && !needsShippingSelection && (
                     <div role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
                       <p>{checkoutError}</p>
                       <a
@@ -619,24 +635,14 @@ export function CartDrawer() {
                       </a>
                     </div>
                   )}
-                  {needsRegionSelection ? (
+                   {needsShippingSelection ? (
                     <button
                       type="button"
                       disabled
                       className="w-full rounded-full bg-muted px-4 py-4 text-sm font-semibold text-muted-foreground"
                     >
-                      Selecciona tu región para continuar
-                    </button>
-                  ) : needsShippingQuote ? (
-                    <a
-                      href={buildShippingQuoteWaLink()}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full py-4 bg-primary text-primary-foreground rounded-full font-bold text-base transition-all flex items-center justify-center gap-2 shadow-lg shadow-primary/20 active:scale-[0.98]"
-                    >
-                      <Users className="w-5 h-5" />
-                      Cotizar despacho por WhatsApp
-                    </a>
+                       Selecciona región y tipo de entrega
+                     </button>
                   ) : paymentMethod === 'mercadopago' ? (
                     <button
                       onClick={handleMpCheckout}

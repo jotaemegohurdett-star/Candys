@@ -35,7 +35,7 @@ function normalizeCheckoutPayload(input: unknown): unknown {
       ? body.items.map(item => trimFields(item, ["productId", "title", "color", "size"], ["size"]))
       : body.items,
     customer: trimFields(body.customer, ["name", "email", "phone"]),
-    fulfillment: trimFields(body.fulfillment, ["provider", "recipient", "address", "comuna", "region", "instructions"]),
+    fulfillment: trimFields(body.fulfillment, ["provider", "recipient", "address", "comuna", "region", "instructions", "deliveryType"]),
   };
 }
 
@@ -84,6 +84,10 @@ router.post("/preference", async (req, res) => {
     res.status(400).json({ error: "SHIPPING_DETAILS_REQUIRED", message: "Completa los datos de despacho." });
     return;
   }
+  if (fulfillment.method === "shipping" && !["home", "branch"].includes(fulfillment.deliveryType ?? "")) {
+    res.status(400).json({ error: "SHIPPING_DETAILS_REQUIRED", message: "Selecciona despacho a domicilio o sucursal." });
+    return;
+  }
 
   if (!Array.isArray(items) || items.length === 0) {
     res.status(400).json({ error: "INVALID_ITEMS" });
@@ -98,7 +102,7 @@ router.post("/preference", async (req, res) => {
       db.select().from(stockTable),
     ]);
     const settings = Object.fromEntries(settingRows.map(row => [row.key, row.value]));
-    const normalizedItems = priceCheckout(items, settings, stockRows);
+    const normalizedItems = priceCheckout(items, settings, stockRows, fulfillment);
     if (normalizedItems.some((item, index) => item.unit_price !== items[index]?.unit_price)) {
       res.status(409).json({
         error: "PRICE_CHANGED",
@@ -121,7 +125,9 @@ router.post("/preference", async (req, res) => {
         buyerEmail: customer.email.trim().toLowerCase(),
         buyerPhone: customer.phone.trim(),
         fulfillmentMethod: fulfillment.method,
-        shippingProvider: fulfillment.provider ?? null,
+        shippingProvider: fulfillment.method === "shipping"
+          ? `${fulfillment.provider} · ${fulfillment.deliveryType === "branch" ? "Sucursal" : "Domicilio"}`
+          : null,
         shippingRecipient: fulfillment.recipient ?? null,
         shippingAddress: fulfillment.address ?? null,
         shippingComuna: fulfillment.comuna ?? null,

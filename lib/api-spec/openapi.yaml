@@ -247,6 +247,7 @@ components:
       properties:
         method: { type: string, enum: [shipping, pickup] }
         provider: { type: string, maxLength: 80 }
+        deliveryType: { type: string, enum: [home, branch] }
         recipient: { type: string, maxLength: 120 }
         address: { type: string, maxLength: 240 }
         comuna: { type: string, maxLength: 120 }

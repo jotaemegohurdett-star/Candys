@@ -152,6 +152,7 @@ export const CreatePaymentPreferenceBody = zod.object({
   "fulfillment": zod.object({
   "method": zod.enum(['shipping', 'pickup']),
   "provider": zod.string().max(createPaymentPreferenceBodyFulfillmentProviderMax).optional(),
+  "deliveryType": zod.enum(['home', 'branch']).optional(),
   "recipient": zod.string().max(createPaymentPreferenceBodyFulfillmentRecipientMax).optional(),
   "address": zod.string().max(createPaymentPreferenceBodyFulfillmentAddressMax).optional(),
   "comuna": zod.string().max(createPaymentPreferenceBodyFulfillmentComunaMax).optional(),

@@ -69,10 +69,11 @@ function formatItems(order: Order): { text: string; html: string } {
 
 function fulfillmentDetails(order: Order): string {
   if (order.fulfillmentMethod !== "shipping") return "Retiro o entrega coordinada";
+  const isBranchDelivery = order.shippingProvider?.includes("Sucursal") ?? false;
   return [
     order.shippingProvider && `Despacho: ${order.shippingProvider}`,
     order.shippingRecipient && `Recibe: ${order.shippingRecipient}`,
-    order.shippingAddress && `Dirección: ${order.shippingAddress}`,
+    order.shippingAddress && `${isBranchDelivery ? "Sucursal" : "Dirección"}: ${order.shippingAddress}`,
     order.shippingComuna && `Comuna: ${order.shippingComuna}`,
     order.shippingRegion && `Región: ${order.shippingRegion}`,
     order.shippingInstructions && `Instrucciones: ${order.shippingInstructions}`,

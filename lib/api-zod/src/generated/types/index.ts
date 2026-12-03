@@ -15,6 +15,7 @@ export * from './catalogPrices';
 export * from './catalogProduct';
 export * from './checkoutCustomer';
 export * from './checkoutFulfillment';
+export * from './checkoutFulfillmentDeliveryType';
 export * from './checkoutFulfillmentMethod';
 export * from './checkoutInput';
 export * from './checkoutItem';

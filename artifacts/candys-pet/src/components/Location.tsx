@@ -196,7 +196,7 @@ export function Location() {
                   ¿Lista para llevar a tu regalón a todas partes?
                 </h3>
                 <p className="leading-relaxed mb-8 text-base" style={{ color: 'rgba(255,255,255,0.58)' }}>
-                  Escríbenos por WhatsApp y te ayudamos a elegir el porta mascota perfecto para tu peludo. Atención personalizada y cotización de despacho para otras regiones.
+                  Escríbenos por WhatsApp y te ayudamos a elegir el porta mascota perfecto para tu peludo. En el carrito podrás seleccionar tu región y entrega a domicilio o sucursal para ver el despacho.
                 </p>
 
                 <div className="space-y-3">

@@ -2,7 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { MapPin, Truck } from 'lucide-react';
 import { waLink } from '../lib/constants';
-import { FREE_SHIPPING_THRESHOLD, SHIPPING_PROVIDERS, SHIPPING_RATE_COPY } from '../lib/shipping';
+import { SHIPPING_PROVIDERS, SHIPPING_RATE_COPY } from '../lib/shipping';
 
 const methods = [
   {
@@ -174,13 +174,13 @@ export function PaymentMethods() {
               <div>
                 <h3 className="font-heading text-xl font-bold text-white">Servicios de transporte y despacho</h3>
                 <p className="mt-1 max-w-xl text-sm leading-relaxed text-white/50">
-                  {SHIPPING_RATE_COPY} Despacho gratis sobre ${FREE_SHIPPING_THRESHOLD.toLocaleString('es-CL')} dentro de esta cobertura.
+                  {SHIPPING_RATE_COPY}
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-2 text-xs font-semibold text-cyan-200">
               <MapPin className="h-4 w-4" />
-               RM · XI Región
+                Cobertura nacional
             </div>
           </div>
           <div className="mt-5 grid gap-3 grid-cols-2 lg:grid-cols-4">
