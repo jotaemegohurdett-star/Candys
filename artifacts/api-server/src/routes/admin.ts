@@ -8,6 +8,7 @@ import { adminGuard, signToken } from "../middleware/adminAuth";
 import { positiveInteger, priceKey, resolvePrice, stockVariantId } from "../lib/catalog-pricing";
 import { recoverOriginalCatalog } from "../lib/recover-catalog";
 import { CANONICAL_MODELS, canonicalProductId, colorForStockRow, visibleStockRows } from "../lib/catalog-models";
+import { initializeCatalogVariants } from "../lib/catalog-initializer";
 import {
   CreateProductBody,
   GetAdminProductsResponse,
@@ -63,40 +64,9 @@ router.get("/me", adminGuard, (_req, res) => {
 });
 
 router.post("/catalog/variants/initialize", adminGuard, async (_req, res): Promise<void> => {
-  const initialPrices: Record<string, { M: number; L: number }> = {
-    p12: { M: 15990, L: 17990 },
-    p25: { M: 15990, L: 17990 },
-    p26: { M: 18990, L: 20990 },
-  };
   try {
-    const variants = Object.entries(CANONICAL_MODELS).flatMap(([productId, model]) =>
-      model.colors.flatMap(color => (["M", "L"] as const).map(size => ({
-        id: stockVariantId(productId, size, color),
-        productId,
-        productName: model.name,
-        size,
-        qty: 5,
-      }))),
-    );
-    let inserted = 0;
-    await db.transaction(async tx => {
-      const added = await tx.insert(stockTable).values(variants)
-        .onConflictDoNothing({ target: stockTable.id })
-        .returning({ id: stockTable.id });
-      inserted = added.length;
-      const prices = Object.entries(initialPrices).flatMap(([productId, bySize]) =>
-        (["M", "L"] as const).map(size => ({
-          key: priceKey(productId, size),
-          value: String(bySize[size]),
-        })),
-      );
-      await tx.insert(settingsTable).values(prices)
-        .onConflictDoUpdate({
-          target: settingsTable.key,
-          set: { value: sql`excluded.value`, updatedAt: new Date() },
-        });
-    });
-    res.json({ ok: true, inserted });
+    const result = await initializeCatalogVariants();
+    res.json({ ok: true, inserted: result.inserted });
   } catch (err) {
     logger.error({ err }, "admin: variant catalog initialization failed");
     res.status(500).json({ error: "DB_ERROR" });

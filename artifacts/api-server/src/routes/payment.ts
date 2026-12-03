@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { MercadoPagoConfig, Preference, Payment } from "mercadopago";
 import { db, stockTable, ordersTable, settingsTable } from "@workspace/db";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import { logger } from "../lib/logger";
 import { priceCheckout, CheckoutError, stockVariantId } from "../lib/catalog-pricing";
@@ -9,6 +9,7 @@ import { CreatePaymentPreferenceBody } from "@workspace/api-zod";
 import { verifyMercadoPagoWebhookSignature } from "../lib/mercadopago-webhook";
 import { isFirstApproval } from "../lib/order-state";
 import { sendApprovedOrderEmails } from "../lib/order-notifications";
+import { adjustReservedStock, releaseExpiredReservations, StockReservationError, type OrderStockItem } from "../lib/stock-reservations";
 
 const router: IRouter = Router();
 
@@ -38,33 +39,10 @@ function normalizeCheckoutPayload(input: unknown): unknown {
   };
 }
 
-function isStockManagedProduct(productId: string): boolean {
-  return productId !== "shipping" && !productId.startsWith("custom-");
-}
-
 function getMpClient() {
   const accessToken = process.env["MP_ACCESS_TOKEN"];
   if (!accessToken) return null;
   return new MercadoPagoConfig({ accessToken });
-}
-
-/** Deduct stock for each item in an order (runs inside a transaction). */
-async function deductStock(
-  executor: Pick<typeof db, "update">,
-  items: { productId: string; size: string; color?: string; stockId?: string; quantity: number }[]
-) {
-  for (const item of items) {
-    if (!isStockManagedProduct(item.productId)) continue;
-    const stockId = item.stockId ?? `${item.productId}-${item.size}`;
-    const result = await executor
-      .update(stockTable)
-      .set({
-        qty: sql`GREATEST(qty - ${item.quantity}, 0)`,
-        updatedAt: new Date(),
-      })
-      .where(eq(stockTable.id, stockId));
-    if (!result.rowCount) throw new Error(`Missing stock row for ${stockId}`);
-  }
 }
 
 const PUBLIC_APP_URL = (process.env["PUBLIC_APP_URL"] ?? "https://candyspet.cl").replace(/\/+$/, "");
@@ -114,6 +92,7 @@ router.post("/preference", async (req, res) => {
 
   let orderId: string | null = null;
   try {
+    await releaseExpiredReservations();
     const [settingRows, stockRows] = await Promise.all([
       db.select().from(settingsTable),
       db.select().from(stockTable),
@@ -131,21 +110,24 @@ router.post("/preference", async (req, res) => {
     orderId = randomUUID();
     const totalAmount = normalizedItems.reduce((acc, i) => acc + i.unit_price * i.quantity, 0);
 
-    await db.insert(ordersTable).values({
-      id: orderId,
-      status: "pending",
-      items: normalizedItems as unknown as Record<string, unknown>[],
-      totalAmount,
-      buyerName: customer.name.trim(),
-      buyerEmail: customer.email.trim().toLowerCase(),
-      buyerPhone: customer.phone.trim(),
-      fulfillmentMethod: fulfillment.method,
-      shippingProvider: fulfillment.provider ?? null,
-      shippingRecipient: fulfillment.recipient ?? null,
-      shippingAddress: fulfillment.address ?? null,
-      shippingComuna: fulfillment.comuna ?? null,
-      shippingRegion: fulfillment.region ?? null,
-      shippingInstructions: fulfillment.instructions ?? null,
+    await db.transaction(async tx => {
+      await adjustReservedStock(tx, normalizedItems as OrderStockItem[], "reserve");
+      await tx.insert(ordersTable).values({
+        id: orderId!,
+        status: "reserved",
+        items: normalizedItems as unknown as Record<string, unknown>[],
+        totalAmount,
+        buyerName: customer.name.trim(),
+        buyerEmail: customer.email.trim().toLowerCase(),
+        buyerPhone: customer.phone.trim(),
+        fulfillmentMethod: fulfillment.method,
+        shippingProvider: fulfillment.provider ?? null,
+        shippingRecipient: fulfillment.recipient ?? null,
+        shippingAddress: fulfillment.address ?? null,
+        shippingComuna: fulfillment.comuna ?? null,
+        shippingRegion: fulfillment.region ?? null,
+        shippingInstructions: fulfillment.instructions ?? null,
+      });
     });
 
     const preference = new Preference(client);
@@ -166,6 +148,9 @@ router.post("/preference", async (req, res) => {
           pending: `${PUBLIC_APP_URL}/?payment=pending&order=${orderId}`,
         },
         auto_return: "approved",
+        expires: true,
+        expiration_date_from: new Date().toISOString(),
+        expiration_date_to: new Date(Date.now() + 30 * 60_000).toISOString(),
         statement_descriptor: "CANDYS PET",
         payment_methods: {
           installments: 12,
@@ -195,9 +180,25 @@ router.post("/preference", async (req, res) => {
       });
       return;
     }
+    if (err instanceof StockReservationError) {
+      res.status(409).json({
+        error: "OUT_OF_STOCK",
+        message: "Alguien acaba de comprar la última unidad. Actualiza el stock e inténtalo nuevamente.",
+        stockId: err.stockId,
+      });
+      return;
+    }
     if (orderId) {
-      await db.update(ordersTable).set({ status: "preference_failed", updatedAt: new Date() })
-        .where(eq(ordersTable.id, orderId)).catch(updateError => {
+      await db.transaction(async tx => {
+        const [order] = await tx.select().from(ordersTable)
+          .where(eq(ordersTable.id, orderId!)).for("update");
+        if (!order) return;
+        if (order.status === "reserved") {
+          await adjustReservedStock(tx, order.items as OrderStockItem[], "release");
+        }
+        await tx.update(ordersTable).set({ status: "preference_failed", updatedAt: new Date() })
+          .where(eq(ordersTable.id, orderId!));
+      }).catch(updateError => {
           logger.error({ err: updateError, orderId }, "Failed to mark checkout preference as failed");
         });
     }
@@ -213,7 +214,8 @@ router.post("/preference", async (req, res) => {
  * POST /api/payment/webhook
  *
  * MercadoPago notifies payment status here.
- * On approval → update order status + deduct stock.
+ * Stock is reserved while the preference is active, released on failure/expiry,
+ * and left in place when Mercado Pago confirms the payment.
  */
 router.post("/webhook", async (req, res) => {
   const client = getMpClient();
@@ -266,13 +268,17 @@ router.post("/webhook", async (req, res) => {
         throw new Error("Payment amount or currency does not match the order");
       }
       if (order.status === "approved") return;
-      if (isFirstApproval(order.status, status)) {
-        const orderItems = order.items as { productId: string; size: string; color?: string; stockId?: string; quantity: number }[];
-        await deductStock(tx, orderItems);
+      const orderItems = order.items as OrderStockItem[];
+      if (status === "approved" && order.status !== "reserved" && isFirstApproval(order.status, status)) {
+        await adjustReservedStock(tx, orderItems, "reserve");
+      } else if ((status === "rejected" || status === "cancelled") && order.status === "reserved") {
+        await adjustReservedStock(tx, orderItems, "release");
       }
       await tx.update(ordersTable).set({
         mpPaymentId: String(dataId),
-        status: status ?? "unknown",
+        status: status === "approved" || status === "rejected" || status === "cancelled"
+          ? status
+          : order.status === "reserved" ? "reserved" : status ?? "unknown",
         buyerEmail: payment.payer?.email ?? order.buyerEmail,
         buyerName: payment.payer?.first_name
           ? `${payment.payer.first_name} ${payment.payer.last_name ?? ""}`.trim()
@@ -302,6 +308,7 @@ router.post("/webhook", async (req, res) => {
 router.get("/order/:orderId", async (req, res) => {
   const { orderId } = req.params;
   try {
+    await releaseExpiredReservations();
     const [order] = await db
       .select({
         id: ordersTable.id,

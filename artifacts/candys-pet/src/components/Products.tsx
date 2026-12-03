@@ -18,6 +18,7 @@ import {
 import bestSellerImg from '@assets/porta-mascota-bomber-mas-vendido.jpg';
 import p2Img from '@assets/Screenshot_20260722-005735_Instagram~2_1784698640108.jpg';
 import p4Img from '@assets/Screenshot_20260722-051201_WhatsApp~2_1784713749256.jpg';
+import premiumImg from '../assets/porta-mascota-premium.jpg';
 
 /** Fallback local images used when no image is uploaded via admin panel */
 const LOCAL_IMAGES: Record<string, string> = {
@@ -73,8 +74,8 @@ const KNOWN_PRODUCTS = [
     badge: 'Doble cara',
     badgeStyle: { background: 'linear-gradient(135deg, hsl(186 82% 42%), hsl(186 82% 32%))' },
     description: 'Tela Sofía liviana y semi elasticada, con cinta interior de seguridad y mosquetón para anclar al arnés.',
-    image: '',
-    imgPosition: 'center',
+    image: premiumImg,
+    imgPosition: 'center 35%',
     colors: ['Mostaza', 'Ocre', 'Celeste cielo', 'Verde botella', 'Lila', 'Fucsia', 'Beige', 'Turquesa'],
     colorSwatches: ['#C99A24', '#B97732', '#8ECBE5', '#204D3A', '#B9A0D6', '#D72B88', '#DCCBB0', '#2DB6B0'],
     features: [

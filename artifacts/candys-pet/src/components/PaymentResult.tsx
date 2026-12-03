@@ -33,7 +33,7 @@ export function PaymentResult() {
           clearCart();
           return;
         }
-        if (['rejected', 'cancelled', 'refunded'].includes(data.status ?? '')) {
+        if (['rejected', 'cancelled', 'refunded', 'expired', 'preference_failed'].includes(data.status ?? '')) {
           setResult('failure');
           return;
         }
@@ -53,7 +53,7 @@ export function PaymentResult() {
     success: {
       icon: <CheckCircle className="w-7 h-7" />,
       title: '¡Pago recibido! 🎉',
-      message: 'Tu pedido está confirmado. Te contactaremos por WhatsApp para coordinar el envío.',
+      message: 'Tu pedido está confirmado. Recibirás el detalle en tu correo y la dueña también recibirá el aviso.',
       bg: 'linear-gradient(135deg, hsl(142 72% 29%), hsl(142 72% 22%))',
       border: 'hsl(142 72% 40% / 0.4)',
       glow: 'hsl(142 72% 40% / 0.25)',
@@ -61,7 +61,7 @@ export function PaymentResult() {
     failure: {
       icon: <XCircle className="w-7 h-7" />,
       title: 'El pago no se completó',
-      message: 'Podés intentarlo nuevamente o coordinar por WhatsApp. Tu carrito sigue guardado.',
+      message: 'El pago no se completó o venció. Tu carrito sigue guardado; puedes revisar el stock e intentarlo otra vez.',
       bg: 'linear-gradient(135deg, hsl(0 72% 35%), hsl(0 72% 28%))',
       border: 'hsl(0 72% 50% / 0.4)',
       glow: 'hsl(0 72% 50% / 0.2)',
@@ -69,7 +69,7 @@ export function PaymentResult() {
     pending: {
       icon: <Clock className="w-7 h-7" />,
       title: 'Pago en proceso',
-      message: 'Tu pago está siendo procesado. Te avisaremos por WhatsApp cuando sea confirmado.',
+      message: 'Mercado Pago está procesando el pago. El pedido y su detalle llegarán por correo cuando se confirme.',
       bg: 'linear-gradient(135deg, hsl(38 92% 35%), hsl(38 92% 28%))',
       border: 'hsl(38 92% 55% / 0.4)',
       glow: 'hsl(38 92% 55% / 0.2)',

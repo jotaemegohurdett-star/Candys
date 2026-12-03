@@ -3,6 +3,7 @@ import { db, stockTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { logger } from "../lib/logger";
 import { visibleStockRows } from "../lib/catalog-models";
+import { releaseExpiredReservations } from "../lib/stock-reservations";
 
 const router: IRouter = Router();
 
@@ -12,6 +13,7 @@ const router: IRouter = Router();
  */
 router.get("/", async (_req, res) => {
   try {
+    await releaseExpiredReservations();
     const rows = visibleStockRows(await db.select().from(stockTable));
     // Map to { "p1-M": 10, "p1-L": 8, ... }
     const map: Record<string, number> = {};
@@ -33,6 +35,7 @@ router.get("/:productId/:size", async (req, res) => {
   const { productId, size } = req.params;
   const id = `${productId}-${size}`;
   try {
+    await releaseExpiredReservations();
     const [row] = await db.select().from(stockTable).where(eq(stockTable.id, id));
     res.json({ id, qty: row?.qty ?? 0 });
   } catch (err) {

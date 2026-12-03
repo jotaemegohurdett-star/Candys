@@ -960,7 +960,7 @@ function StockTab({ products }: { products: Product[] }) {
   };
 
   const initializeVariants = async () => {
-    if (!confirm('Se crearán cinco unidades por color y talla cuando falten. Se fijarán los precios acordados: simples $15.990 M / $17.990 L y Premium $18.990 M / $20.990 L. ¿Continuar?')) return;
+    if (!confirm('Se completarán las combinaciones de color y talla que falten con 5 unidades. El stock que ya existe no se reemplazará. ¿Continuar?')) return;
     setInitializing(true);
     try {
       const result = await api('POST', '/catalog/variants/initialize') as { inserted?: number };
