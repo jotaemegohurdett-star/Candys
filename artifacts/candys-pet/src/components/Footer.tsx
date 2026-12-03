@@ -27,7 +27,7 @@ const navColumns = [
 
 const trustBadges = [
   { icon: '🔒', title: 'Pago Seguro',       desc: 'Transferencia o efectivo coordinado' },
-  { icon: '📦', title: 'Envío a todo Chile', desc: 'Starken · Correos · Retiro en Santiago' },
+  { icon: '📦', title: 'Despachos en Chile', desc: 'RM hasta XI: $3.500 · otras regiones por WhatsApp' },
   { icon: '🔄', title: 'Cambios sin costo', desc: 'Si la talla no queda perfecta' },
   { icon: '✂️', title: 'Hecho a pedido',   desc: 'Colores y telas personalizadas' },
 ];

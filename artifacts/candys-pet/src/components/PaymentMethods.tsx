@@ -2,7 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { MapPin, Truck } from 'lucide-react';
 import { waLink } from '../lib/constants';
-import { FREE_SHIPPING_THRESHOLD, SHIPPING_PROVIDERS } from '../lib/shipping';
+import { FREE_SHIPPING_THRESHOLD, SHIPPING_PROVIDERS, SHIPPING_RATE_COPY } from '../lib/shipping';
 
 const methods = [
   {
@@ -58,7 +58,7 @@ const methods = [
     badgeColor: 'hsl(340 84% 40%)',
     description:
       'Coordina retiro en Santiago. Pagas en efectivo o con tarjeta al momento de recibir tu porta mascota.',
-    steps: ['Reserva por WhatsApp', 'Acordamos lugar y horario en Santiago', 'Pagas y retiras en persona'],
+    steps: ['Reserva por WhatsApp', 'Retiro en comuna de San Joaquín, a pasos del Metro Pedrero', 'Pagas y retiras en persona'],
     cta: { label: 'Coordinar retiro por WhatsApp', href: waLink('Hola! Me gustaría coordinar un retiro presencial 🐾') },
   },
 ];
@@ -174,15 +174,13 @@ export function PaymentMethods() {
               <div>
                 <h3 className="font-heading text-xl font-bold text-white">Servicios de transporte y despacho</h3>
                 <p className="mt-1 max-w-xl text-sm leading-relaxed text-white/50">
-                  Paket despacha en la Región Metropolitana y hasta la VI Región por $3.500.
-                  También puedes elegir Blue Express, Starken o Chilexpress. Despacho gratis en compras
-                  superiores a ${FREE_SHIPPING_THRESHOLD.toLocaleString('es-CL')}.
+                  {SHIPPING_RATE_COPY} Despacho gratis sobre ${FREE_SHIPPING_THRESHOLD.toLocaleString('es-CL')} dentro de esta cobertura.
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-2 text-xs font-semibold text-cyan-200">
               <MapPin className="h-4 w-4" />
-              RM · VI Región
+               RM · XI Región
             </div>
           </div>
           <div className="mt-5 grid gap-3 grid-cols-2 lg:grid-cols-4">
@@ -198,7 +196,6 @@ export function PaymentMethods() {
                 />
                 <span className="text-center text-[11px] font-semibold leading-tight text-slate-700">
                   {provider.coverage}
-                  {provider.id === 'paket' && ' · $3.500'}
                 </span>
               </div>
             ))}

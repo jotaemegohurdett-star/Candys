@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { MapPin, Clock, Phone, Instagram, Package, Mail } from 'lucide-react';
 import { WhatsAppIcon } from './WhatsAppIcon';
+import { SHIPPING_RATE_COPY } from '../lib/shipping';
 
 const contactItems = [
   {
@@ -92,7 +93,7 @@ export function Location() {
               transition={{ delay: 0.15 }}
               className="text-muted-foreground text-base leading-relaxed mb-10"
             >
-              Tienda online con envíos a todo Chile. Retiro presencial en Santiago, comuna San Joaquín — los datos exactos de entrega se coordinan por WhatsApp. Te atendemos para consultas de tallas, colores y pedidos personalizados.
+              {SHIPPING_RATE_COPY} Retiro presencial en San Joaquín, a pasos del Metro Pedrero.
             </motion.p>
 
             {/* Contact items */}
@@ -195,7 +196,7 @@ export function Location() {
                   ¿Lista para llevar a tu regalón a todas partes?
                 </h3>
                 <p className="leading-relaxed mb-8 text-base" style={{ color: 'rgba(255,255,255,0.58)' }}>
-                  Escríbenos por WhatsApp y te ayudamos a elegir el porta mascota perfecto para tu peludo. Atención personalizada, envíos a todo Chile.
+                  Escríbenos por WhatsApp y te ayudamos a elegir el porta mascota perfecto para tu peludo. Atención personalizada y cotización de despacho para otras regiones.
                 </p>
 
                 <div className="space-y-3">

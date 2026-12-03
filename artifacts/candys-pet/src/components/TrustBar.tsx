@@ -4,7 +4,7 @@ const items = [
   { icon: '⭐', label: '+5.300 Seguidores' },
   { icon: '🇨🇱', label: 'Hecho a mano en Chile' },
   { icon: '🐾', label: 'Cientos de mascotas felices' },
-  { icon: '📦', label: 'Envíos a todo Chile' },
+  { icon: '📦', label: 'Despacho RM–XI $3.500 · otras regiones por WhatsApp' },
   { icon: '✂️', label: 'Fabricación a pedido' },
   { icon: '💕', label: '100% Artesanal' },
   { icon: '🔄', label: 'Cambios sin costo' },
