@@ -29,6 +29,14 @@ test("product overrides are isolated and old products retain their global prices
   assert.equal(resolvePrice({}, "p1", "L"), 17990);
 });
 
+test("Bomber, Sofía and Premium keep their agreed model prices", () => {
+  assert.equal(resolvePrice(settings, "p12", "M"), 15990);
+  assert.equal(resolvePrice(settings, "p25", "L"), 17990);
+  assert.equal(resolvePrice(settings, "p26", "M"), 18990);
+  assert.equal(resolvePrice(settings, "p26", "L"), 20990);
+  assert.equal(resolvePrice({ ...settings, price_p26_m: "19990" }, "p26", "M"), 19990);
+});
+
 test("browser price, title and currency are not authoritative", () => {
   const [priced] = priceCheckout([item({ currency_id: "USD" })], settings, stocks);
   assert.equal(priced.unit_price, 22990);

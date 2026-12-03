@@ -91,7 +91,10 @@ router.post("/catalog/variants/initialize", adminGuard, async (_req, res): Promi
         })),
       );
       await tx.insert(settingsTable).values(prices)
-        .onConflictDoNothing({ target: settingsTable.key });
+        .onConflictDoUpdate({
+          target: settingsTable.key,
+          set: { value: sql`excluded.value`, updatedAt: new Date() },
+        });
     });
     res.json({ ok: true, inserted });
   } catch (err) {

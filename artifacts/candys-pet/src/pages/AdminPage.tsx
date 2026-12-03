@@ -960,7 +960,7 @@ function StockTab({ products }: { products: Product[] }) {
   };
 
   const initializeVariants = async () => {
-    if (!confirm('Se crearán cinco unidades por color y talla para Bomber, Sofía y Premium. Los valores ya existentes no se reemplazarán. ¿Continuar?')) return;
+    if (!confirm('Se crearán cinco unidades por color y talla cuando falten. Se fijarán los precios acordados: simples $15.990 M / $17.990 L y Premium $18.990 M / $20.990 L. ¿Continuar?')) return;
     setInitializing(true);
     try {
       const result = await api('POST', '/catalog/variants/initialize') as { inserted?: number };

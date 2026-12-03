@@ -5,6 +5,11 @@
 import { useState, useEffect, useCallback } from 'react';
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
+const MODEL_PRICE_DEFAULTS: Record<string, Record<'M' | 'L', number>> = {
+  p12: { M: 15990, L: 17990 },
+  p25: { M: 15990, L: 17990 },
+  p26: { M: 18990, L: 20990 },
+};
 
 export interface CatalogData {
   prices: Record<string, number>;
@@ -72,6 +77,7 @@ export function useCatalog() {
 
   const getPrice = (size: 'M' | 'L', productId?: string): number =>
     (productId ? catalog.prices[`price_${productId}_${size.toLowerCase()}`] : undefined)
+      ?? (productId ? MODEL_PRICE_DEFAULTS[productId]?.[size] : undefined)
       ?? catalog.prices[`price_${size.toLowerCase()}`]!;
 
   /** Returns first image URL for a product from the DB, or null if none uploaded yet. */

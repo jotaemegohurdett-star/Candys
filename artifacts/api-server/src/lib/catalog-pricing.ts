@@ -1,4 +1,9 @@
 export const DEFAULT_PRICES: Record<string, number> = { M: 15990, L: 17990 };
+export const MODEL_PRICE_DEFAULTS: Record<string, Record<"M" | "L", number>> = {
+  p12: { M: 15990, L: 17990 },
+  p25: { M: 15990, L: 17990 },
+  p26: { M: 18990, L: 20990 },
+};
 export const CUSTOM_ITEM_PRICES: Record<string, number> = {
   "custom-veterinary-notebook-A6": 12990,
   "custom-veterinary-notebook-A5": 15990,
@@ -28,7 +33,9 @@ export function resolvePrice(settings: Record<string, string>, productId: string
   const customPrice = CUSTOM_ITEM_PRICES[`${productId}-${size}`];
   if (customPrice !== undefined) return customPrice;
   if (productId.startsWith("custom-") || (size !== "M" && size !== "L")) return null;
-  const configured = settings[priceKey(productId, size)] ?? settings[`price_${size.toLowerCase()}`];
+  const configured = settings[priceKey(productId, size)]
+    ?? MODEL_PRICE_DEFAULTS[productId]?.[size as "M" | "L"]
+    ?? settings[`price_${size.toLowerCase()}`];
   return configured === undefined ? DEFAULT_PRICES[size]! : positiveInteger(configured);
 }
 

@@ -177,6 +177,29 @@ function makeGenericProduct(id: string, name: string): ProductData {
 }
 
 const AUTO_ADVANCE_MS = 4000;
+type FeaturedModelId = 'p12' | 'p25' | 'p26';
+const FEATURED_MODEL_ORDER: FeaturedModelId[] = ['p12', 'p25', 'p26'];
+const FEATURED_MODEL_PRESENTATION: Record<FeaturedModelId, {
+  kicker: string;
+  summary: string;
+  accent: string;
+}> = {
+  p12: {
+    kicker: 'Simple · Bomber',
+    summary: 'Diseño liviano para el día a día, con cinta de seguridad y mosquetón.',
+    accent: '#E84A89',
+  },
+  p25: {
+    kicker: 'Simple · Sofía',
+    summary: 'Tela Sofía suave y elasticada, con cinta de seguridad y mosquetón.',
+    accent: '#32B8B0',
+  },
+  p26: {
+    kicker: 'Premium · triple seguridad',
+    summary: 'Suma broches laterales y cinta inferior tipo banano a la sujeción interior.',
+    accent: '#D9A83F',
+  },
+};
 
 export function Products() {
   const stock = useStock();
@@ -189,14 +212,23 @@ export function Products() {
     const apiProducts = catalog.catalog.products.filter(product => !HIDDEN_PRODUCT_IDS.has(product.id));
     if (!catalog.ready) return KNOWN_PRODUCTS.filter(product => !HIDDEN_PRODUCT_IDS.has(product.id));
 
-    return apiProducts.map(p => {
+    const fromApi = apiProducts.map(p => {
       const known = KNOWN_PRODUCTS.find(k => k.id === p.id);
       const description = p.description?.trim();
       if (known) return { ...known, name: p.name, description: description || known.description };
       const generic = makeGenericProduct(p.id, p.name);
       return description ? { ...generic, description } : generic;
     });
+    const presentIds = new Set(fromApi.map(product => product.id));
+    const missingFeaturedModels = KNOWN_PRODUCTS.filter(product =>
+      FEATURED_MODEL_ORDER.includes(product.id as FeaturedModelId) && !presentIds.has(product.id),
+    );
+    return [...fromApi, ...missingFeaturedModels];
   }, [catalog.catalog.products, catalog.ready]);
+  const featuredProducts = FEATURED_MODEL_ORDER
+    .map(id => products.find(product => product.id === id))
+    .filter((product): product is ProductData => Boolean(product));
+  const otherProducts = products.filter(product => !FEATURED_MODEL_ORDER.includes(product.id as FeaturedModelId));
   const priceM = products.length ? Math.min(...products.map(product => catalog.getPrice('M', product.id))) : catalog.getPrice('M');
   const priceL = products.length ? Math.min(...products.map(product => catalog.getPrice('L', product.id))) : catalog.getPrice('L');
 
@@ -215,7 +247,7 @@ export function Products() {
     const track = trackRef.current;
     if (!track) return;
     // Start at position 0 of the original half (no jump needed)
-  }, [products.length]);
+  }, [otherProducts.length]);
 
   // Silent scroll-position reset: when we enter the clone half, jump to original
   useEffect(() => {
@@ -230,7 +262,7 @@ export function Products() {
     };
     track.addEventListener('scroll', onScroll, { passive: true });
     return () => track.removeEventListener('scroll', onScroll);
-  }, [products.length]);
+  }, [otherProducts.length]);
 
   // Auto-advance: move by one card width every AUTO_ADVANCE_MS ms
   useEffect(() => {
@@ -243,7 +275,7 @@ export function Products() {
       track.scrollBy({ left: step, behavior: 'smooth' });
     }, AUTO_ADVANCE_MS);
     return () => clearInterval(id);
-  }, [products.length]);
+  }, [otherProducts.length]);
 
   const scrollByCard = (dir: 1 | -1) => {
     const track = trackRef.current;
@@ -314,7 +346,98 @@ export function Products() {
           </motion.div>
         </div>
 
-        {/* Carousel */}
+        {/* The three carrier models each have a dedicated, labeled block. */}
+        <div className="mb-6">
+          <p className="text-xs font-bold uppercase tracking-[0.22em]" style={{ color: 'hsl(340 84% 65%)' }}>
+            Elige por modelo
+          </p>
+          <h3 className="mt-2 font-heading text-2xl md:text-3xl font-bold text-white">
+            Tres opciones, diferencias claras
+          </h3>
+          <p className="mt-2 text-sm" style={{ color: 'rgba(255,255,255,0.56)' }}>
+            Revisa qué incluye cada diseño, sus colores y precios por talla antes de elegir.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 mb-16">
+          {featuredProducts.map((product, index) => {
+            const presentation = FEATURED_MODEL_PRESENTATION[product.id as FeaturedModelId];
+            return (
+              <motion.article
+                key={product.id}
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.12 }}
+                transition={{ delay: index * 0.08 }}
+                className="overflow-hidden rounded-3xl"
+                style={{
+                  background: 'hsl(220 25% 11%)',
+                  border: `1px solid ${presentation.accent}55`,
+                  boxShadow: `0 12px 36px ${presentation.accent}12`,
+                }}
+              >
+                <header className="px-5 py-5 sm:px-6" style={{ background: `${presentation.accent}12` }}>
+                  <div className="flex items-center justify-between gap-3">
+                    <span
+                      className="rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em]"
+                      style={{ background: `${presentation.accent}22`, color: presentation.accent }}
+                    >
+                      {presentation.kicker}
+                    </span>
+                    <span className="text-xs font-semibold" style={{ color: 'rgba(255,255,255,0.54)' }}>
+                      Modelo {String(index + 1).padStart(2, '0')}
+                    </span>
+                  </div>
+                  <h4 className="mt-3 font-heading text-xl font-bold text-white">{product.name}</h4>
+                  <p className="mt-1 min-h-10 text-sm leading-relaxed" style={{ color: 'rgba(255,255,255,0.62)' }}>
+                    {presentation.summary}
+                  </p>
+                  <div className="mt-4 flex flex-wrap gap-2" aria-label={`Colores disponibles para ${product.name}`}>
+                    {product.colors.map((color, colorIndex) => (
+                      <span
+                        key={color}
+                        title={color}
+                        className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px]"
+                        style={{
+                          background: 'rgba(255,255,255,0.07)',
+                          color: 'rgba(255,255,255,0.82)',
+                        }}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="h-2.5 w-2.5 rounded-full border border-white/30"
+                          style={{ backgroundColor: product.colorSwatches[colorIndex] ?? '#aaa' }}
+                        />
+                        {color}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold">
+                    <span className="rounded-lg px-3 py-2 text-white" style={{ background: `${presentation.accent}24` }}>
+                      M · ${catalog.getPrice('M', product.id).toLocaleString('es-CL')}
+                    </span>
+                    <span className="rounded-lg px-3 py-2 text-white" style={{ background: `${presentation.accent}24` }}>
+                      L · ${catalog.getPrice('L', product.id).toLocaleString('es-CL')}
+                    </span>
+                  </div>
+                </header>
+                <div className="p-3 sm:p-4">
+                  <ProductCard product={product} index={index} stock={stock} catalog={catalog} />
+                </div>
+              </motion.article>
+            );
+          })}
+        </div>
+
+        {otherProducts.length > 0 && (
+          <>
+            <div className="mb-6">
+              <p className="text-xs font-bold uppercase tracking-[0.22em]" style={{ color: 'rgba(255,255,255,0.46)' }}>
+                También disponibles
+              </p>
+              <h3 className="mt-2 font-heading text-2xl md:text-3xl font-bold text-white">Otros diseños</h3>
+            </div>
+
+        {/* Carousel for the rest of the catalog */}
         <div
           className="relative"
           onMouseEnter={() => setPaused(true)}
@@ -347,7 +470,7 @@ export function Products() {
             style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', scrollSnapType: 'none' }}
           >
             {/* Original set */}
-            {products.map((product, index) => (
+            {otherProducts.map((product, index) => (
               <div
                 key={product.id}
                 data-card
@@ -357,7 +480,7 @@ export function Products() {
               </div>
             ))}
             {/* Clone set — aria-hidden so screen readers ignore duplicates */}
-            {products.map((product, index) => (
+            {otherProducts.map((product, index) => (
               <div
                 key={`clone-${product.id}`}
                 aria-hidden="true"
@@ -368,6 +491,8 @@ export function Products() {
             ))}
           </div>
         </div>
+          </>
+        )}
 
         {/* CTA strip */}
         <motion.div
@@ -455,7 +580,7 @@ function ProductCard({
 
   const handleAddToCart = () => {
     if (outOfStock) {
-      toast.error('Sin stock disponible para esta talla 😔', { duration: 4000 });
+      toast.error(`Sin stock en ${selectedColor} · Talla ${selectedSize}`, { duration: 4000 });
       return;
     }
     addToCart({
@@ -520,8 +645,18 @@ function ProductCard({
                     style={{ objectPosition: product.imgPosition }}
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-pink-100 to-purple-100">
-                    <span className="px-6 text-center font-heading text-xl font-bold text-gray-600">{product.name}</span>
+                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-pink-50 via-white to-amber-50">
+                    <div className="mx-8 max-w-xs rounded-3xl border border-amber-200/80 bg-white/75 px-6 py-8 text-center shadow-xl backdrop-blur-sm">
+                      <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-amber-700">
+                        Imagen del producto
+                      </span>
+                      <p className="mt-3 font-heading text-2xl font-bold text-slate-800">{product.name}</p>
+                      <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                        {product.id === 'p26'
+                          ? 'Cinta interior con mosquetón, broches laterales y cinta inferior.'
+                          : 'Consulta la galería de colores disponible en la ficha.'}
+                      </p>
+                    </div>
                   </div>
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
@@ -576,7 +711,9 @@ function ProductCard({
                 </p>
 
                 <p className="text-xs mt-auto" style={{ color: 'rgba(255,255,255,0.45)' }}>
-                  🎨 Consulta colores disponibles por WhatsApp
+                  {FEATURED_MODEL_ORDER.includes(product.id as FeaturedModelId)
+                    ? 'Abre la ficha para elegir color y talla'
+                    : 'Consulta colores disponibles por WhatsApp'}
                 </p>
               </div>
             </div>
