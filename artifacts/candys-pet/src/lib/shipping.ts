@@ -55,6 +55,18 @@ export function getShippingCoverage(region: string): ShippingCoverage | null {
   return 'center-south';
 }
 
+export function getEstimatedDeliveryBusinessDays(region: string): number | null {
+  if (!CHILE_REGIONS.includes(region as (typeof CHILE_REGIONS)[number])) return null;
+  if (region === 'Región Metropolitana') return 2;
+  if (
+    region === 'Región de Los Lagos' ||
+    region === 'Región de Aysén del General Carlos Ibáñez del Campo'
+  ) {
+    return 3;
+  }
+  return 4;
+}
+
 export function isFreeShippingRegion(region: string): boolean {
   return FREE_SHIPPING_REGIONS.has(region);
 }

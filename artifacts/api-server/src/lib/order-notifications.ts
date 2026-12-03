@@ -1,6 +1,7 @@
 import { ReplitConnectors } from "@replit/connectors-sdk";
 import type { Order } from "@workspace/db";
 import { logger } from "./logger";
+import { getEstimatedDeliveryBusinessDays } from "./shipping-estimate";
 
 const SENDER = "Candy's Pet <contacto@candyspet.cl>";
 const BUSINESS_EMAIL = process.env["BUSINESS_EMAIL"]?.trim() || "contacto@candyspet.cl";
@@ -70,12 +71,14 @@ function formatItems(order: Order): { text: string; html: string } {
 function fulfillmentDetails(order: Order): string {
   if (order.fulfillmentMethod !== "shipping") return "Retiro o entrega coordinada";
   const isBranchDelivery = order.shippingProvider?.includes("Sucursal") ?? false;
+  const deliveryDays = getEstimatedDeliveryBusinessDays(order.shippingRegion);
   return [
     order.shippingProvider && `Despacho: ${order.shippingProvider}`,
     order.shippingRecipient && `Recibe: ${order.shippingRecipient}`,
     order.shippingAddress && `${isBranchDelivery ? "Sucursal" : "Dirección"}: ${order.shippingAddress}`,
     order.shippingComuna && `Comuna: ${order.shippingComuna}`,
     order.shippingRegion && `Región: ${order.shippingRegion}`,
+    deliveryDays !== null && `Entrega estimada: hasta ${deliveryDays} días hábiles desde la confirmación del pago`,
     order.shippingInstructions && `Instrucciones: ${order.shippingInstructions}`,
   ].filter(Boolean).join("\n");
 }

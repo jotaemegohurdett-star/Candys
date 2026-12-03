@@ -9,6 +9,7 @@ import {
   FREE_SHIPPING_THRESHOLD,
   SHIPPING_PROVIDERS,
   SHIPPING_COVERAGE_LABELS,
+  getEstimatedDeliveryBusinessDays,
   getShippingCoverage,
   getShippingCost,
   type DeliveryType,
@@ -122,6 +123,9 @@ export function CartDrawer() {
     ? getShippingCost(delivery.region, delivery.deliveryType, totalPrice)
     : 0;
   const shippingCoverage = delivery.region ? getShippingCoverage(delivery.region) : null;
+  const estimatedDeliveryDays = shippingRequested
+    ? getEstimatedDeliveryBusinessDays(delivery.region)
+    : null;
   const needsShippingSelection = shippingRequested && (!delivery.region || !delivery.deliveryType);
   const freeShipping = shippingRequested && shippingCost === 0;
   const grandTotal = totalPrice + (shippingCost ?? 0);
@@ -152,6 +156,9 @@ export function CartDrawer() {
         if (delivery.address) message += `Sucursal/dirección: ${delivery.address}\n`;
         if (delivery.comuna) message += `Comuna: ${delivery.comuna}\n`;
         if (delivery.region) message += `Región: ${delivery.region}\n`;
+        if (estimatedDeliveryDays !== null) {
+          message += `Plazo estimado: hasta ${estimatedDeliveryDays} días hábiles desde la confirmación del pago.\n`;
+        }
       }
       message += `\nTotal: $${grandTotal.toLocaleString('es-CL')}\n`;
 
@@ -165,7 +172,7 @@ export function CartDrawer() {
 
       return `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(message)}`;
     },
-    [items, grandTotal, freeShipping, shippingRequested, shippingProvider, shippingCost, delivery],
+    [items, grandTotal, freeShipping, shippingRequested, shippingProvider, shippingCost, delivery, estimatedDeliveryDays],
   );
 
   const handleMpCheckout = useCallback(async () => {
@@ -459,6 +466,11 @@ export function CartDrawer() {
                             {shippingCoverage && (
                               <p className="text-[11px] text-muted-foreground">
                                 Cobertura: {SHIPPING_COVERAGE_LABELS[shippingCoverage]}
+                              </p>
+                            )}
+                            {estimatedDeliveryDays !== null && (
+                              <p className="text-[11px] text-muted-foreground">
+                                Entrega estimada: hasta {estimatedDeliveryDays} días hábiles desde la confirmación del pago.
                               </p>
                             )}
                             {delivery.deliveryType && (
