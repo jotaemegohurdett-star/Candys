@@ -183,7 +183,7 @@ export function PaymentMethods() {
                 Cobertura nacional
             </div>
           </div>
-          <div className="mt-5 grid gap-3 grid-cols-2 lg:grid-cols-4">
+          <div className="mt-5 grid gap-3 grid-cols-2">
             {SHIPPING_PROVIDERS.map((provider) => (
               <div
                 key={provider.id}

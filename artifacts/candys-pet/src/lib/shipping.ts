@@ -1,6 +1,4 @@
-import blueExpressLogo from '@assets/blue-express-logo.svg';
 import starkenLogo from '@assets/starken-logo.png';
-import chilexpressLogo from '@assets/chilexpress-logo.svg';
 import paketLogo from '@assets/logo_1791147632345.png';
 
 export const FREE_SHIPPING_THRESHOLD = 49900;
@@ -78,7 +76,7 @@ export function getShippingCost(
   return MONTAÑA_SHIPPING_RATES[coverage][deliveryType];
 }
 
-export type ShippingProviderId = 'blue-express' | 'starken' | 'chilexpress' | 'paket';
+export type ShippingProviderId = 'paket' | 'starken';
 
 export const SHIPPING_PROVIDERS: {
   id: ShippingProviderId;
@@ -88,10 +86,10 @@ export const SHIPPING_PROVIDERS: {
   coverage: string;
 }[] = [
   {
-    id: 'blue-express',
-    name: 'Blue Express',
-    logo: blueExpressLogo,
-    logoClassName: 'h-7 max-w-[112px]',
+    id: 'paket',
+    name: 'Paket',
+    logo: paketLogo,
+    logoClassName: 'h-8 w-[92px] object-cover object-center',
     coverage: 'Tarifa según región y entrega',
   },
   {
@@ -99,20 +97,6 @@ export const SHIPPING_PROVIDERS: {
     name: 'Starken',
     logo: starkenLogo,
     logoClassName: 'h-8 w-8',
-    coverage: 'Tarifa según región y entrega',
-  },
-  {
-    id: 'chilexpress',
-    name: 'Chilexpress',
-    logo: chilexpressLogo,
-    logoClassName: 'h-7 max-w-[120px]',
-    coverage: 'Tarifa según región y entrega',
-  },
-  {
-    id: 'paket',
-    name: 'Paket',
-    logo: paketLogo,
-    logoClassName: 'h-8 w-[92px] object-cover object-center',
     coverage: 'Tarifa según región y entrega',
   },
 ];

@@ -105,7 +105,7 @@ export function CartDrawer() {
   const [loadingMp, setLoadingMp] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [wantsShipping, setWantsShipping] = useState(false);
-  const [shippingProvider, setShippingProvider] = useState<ShippingProviderId>('blue-express');
+  const [shippingProvider, setShippingProvider] = useState<ShippingProviderId>('paket');
   const [customer, setCustomer] = useState({ name: '', email: '', phone: '' });
   const [delivery, setDelivery] = useState({
     recipient: '',
