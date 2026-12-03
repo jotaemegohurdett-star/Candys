@@ -39,11 +39,15 @@ interface CartContextType {
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 const STORAGE_KEY = 'candys-pet-cart';
+const RETIRED_PRODUCT_IDS = new Set(['custom-veterinary-notebook']);
 
 function loadSavedCart(): CartItem[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as CartItem[]) : [];
+    const saved = raw ? (JSON.parse(raw) as CartItem[]) : [];
+    return Array.isArray(saved)
+      ? saved.filter(item => !RETIRED_PRODUCT_IDS.has(item?.productId))
+      : [];
   } catch {
     return [];
   }

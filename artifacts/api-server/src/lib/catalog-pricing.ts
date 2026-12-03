@@ -4,10 +4,6 @@ export const MODEL_PRICE_DEFAULTS: Record<string, Record<"M" | "L", number>> = {
   p25: { M: 15990, L: 17990 },
   p26: { M: 18990, L: 20990 },
 };
-export const CUSTOM_ITEM_PRICES: Record<string, number> = {
-  "custom-veterinary-notebook-A6": 12990,
-  "custom-veterinary-notebook-A5": 15990,
-};
 export const priceKey = (productId: string, size: string) =>
   `price_${productId}_${size.toLowerCase()}`;
 
@@ -30,8 +26,6 @@ export function positiveInteger(value: unknown): number | null {
 }
 
 export function resolvePrice(settings: Record<string, string>, productId: string, size: string): number | null {
-  const customPrice = CUSTOM_ITEM_PRICES[`${productId}-${size}`];
-  if (customPrice !== undefined) return customPrice;
   if (productId.startsWith("custom-") || (size !== "M" && size !== "L")) return null;
   const configured = settings[priceKey(productId, size)]
     ?? MODEL_PRICE_DEFAULTS[productId]?.[size as "M" | "L"]
@@ -99,7 +93,7 @@ export function priceCheckout(
           { productId: item.productId, size, color: color || null, available: stock.qty });
       }
     }
-    const title = [stock?.productName ?? "Cuaderno veterinario personalizado", `Talla ${size}`, item.color].filter(Boolean).join(" · ");
+    const title = [stock?.productName ?? item.title, `Talla ${size}`, item.color].filter(Boolean).join(" · ");
     return {
       ...item,
       title,

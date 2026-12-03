@@ -87,11 +87,8 @@ test("deleted products, untracked variants and unknown custom products are rejec
   throwsCode([item({ size: "XL" })], "INVALID_PRODUCT");
   throwsCode([item({ productId: "p1", size: "L" })], "INVALID_PRODUCT");
   throwsCode([item({ productId: "custom-fake", size: "A6" })], "INVALID_PRODUCT");
-});
-
-test("custom notebooks retain their configured prices without stock rows", () => {
-  assert.equal(priceCheckout([item({ productId: "custom-veterinary-notebook", size: "A6" })], settings, [])[0].unit_price, 12990);
-  assert.equal(priceCheckout([item({ productId: "custom-veterinary-notebook", size: "A5" })], settings, [])[0].unit_price, 15990);
+  throwsCode([item({ productId: "custom-veterinary-notebook", size: "A6" })], "INVALID_PRODUCT");
+  throwsCode([item({ productId: "custom-veterinary-notebook", size: "A5" })], "INVALID_PRODUCT");
 });
 
 test("quantities and shipping lines cannot change the total illicitly", () => {

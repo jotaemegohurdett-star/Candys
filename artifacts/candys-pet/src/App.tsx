@@ -7,9 +7,6 @@ import { NewLaunch } from './components/NewLaunch';
 import { TrustBar } from './components/TrustBar';
 import { Benefits } from './components/Benefits';
 import { Products } from './components/Products';
-import { PersonalizedVeterinaryNotebook } from './components/PersonalizedVeterinaryNotebook';
-import { PersonalizedKeychain } from './components/PersonalizedKeychain';
-import { PersonalizedMug } from './components/PersonalizedMug';
 import { VideoSection } from './components/VideoSection';
 import { SafetyFeatures } from './components/SafetyFeatures';
 import { SizeGuide } from './components/SizeGuide';
@@ -48,9 +45,6 @@ function StoreFront() {
           <TrustBar />
           <VideoSection />
           <Products />
-          <PersonalizedVeterinaryNotebook />
-          <PersonalizedKeychain />
-          <PersonalizedMug />
           <Benefits />
           <SizeGuide />
           <Testimonials />
