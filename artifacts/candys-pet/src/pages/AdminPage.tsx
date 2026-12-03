@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { PREMIUM_GALLERY } from '../lib/premium-gallery';
+import { inferCatalogImageColor } from '../lib/catalog-image-color';
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
 const CATALOG_UPDATED_KEY = 'candys-pet-catalog-updated';
@@ -1313,7 +1314,13 @@ function ImagesTab({ products }: { products: Product[] }) {
 
   const load = useCallback(async () => {
     setLoading(true);
-    try { setImages(await api('GET', '/images')); }
+    try {
+      const rows = await api('GET', '/images') as ImageRow[];
+      setImages(rows.map(image => ({
+        ...image,
+        color: image.color ?? inferCatalogImageColor(image.url),
+      })));
+    }
     catch { toast.error('No se pudo cargar las imágenes'); }
     finally { setLoading(false); }
   }, []);

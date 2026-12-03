@@ -20,6 +20,7 @@ import p2Img from '@assets/Screenshot_20260722-005735_Instagram~2_1784698640108.
 import p4Img from '@assets/Screenshot_20260722-051201_WhatsApp~2_1784713749256.jpg';
 import simpleCrudoImg from '../assets/porta-mascota-simple-crudo.jpg';
 import { PREMIUM_GALLERY } from '../lib/premium-gallery';
+import { inferCatalogImageColor } from '../lib/catalog-image-color';
 
 /** Fallback local images used when no image is uploaded via admin panel */
 const LOCAL_IMAGES: Record<string, string> = {
@@ -557,7 +558,10 @@ function ProductCard({
   // Dynamic price from DB, fallback to local constant
   const currentPrice = catalog.getPrice(selectedSize, product.id);
   // Dynamic image gallery from admin panel, fallback to the bundled asset.
-  const uploadedImages = catalog.catalog.images[product.id] ?? [];
+  const uploadedImages = (catalog.catalog.images[product.id] ?? []).map(image => ({
+    ...image,
+    color: image.color ?? inferCatalogImageColor(image.url),
+  }));
   const localImage = LOCAL_IMAGES[product.id] ?? product.image;
   const curatedGallery = product.id === 'p26' ? PREMIUM_GALLERY : LOCAL_GALLERIES[product.id];
   const galleryImages = [
