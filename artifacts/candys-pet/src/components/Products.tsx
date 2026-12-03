@@ -74,8 +74,8 @@ const KNOWN_PRODUCTS = [
     badge: 'Doble cara',
     badgeStyle: { background: 'linear-gradient(135deg, hsl(186 82% 42%), hsl(186 82% 32%))' },
     description: 'Tela Sofía liviana y semi elasticada, con cinta interior de seguridad y mosquetón para anclar al arnés.',
-    image: premiumImg,
-    imgPosition: 'center 35%',
+    image: '',
+    imgPosition: 'center',
     colors: ['Mostaza', 'Ocre', 'Celeste cielo', 'Verde botella', 'Lila', 'Fucsia', 'Beige', 'Turquesa'],
     colorSwatches: ['#C99A24', '#B97732', '#8ECBE5', '#204D3A', '#B9A0D6', '#D72B88', '#DCCBB0', '#2DB6B0'],
     features: [
@@ -91,8 +91,8 @@ const KNOWN_PRODUCTS = [
     badge: 'Máxima seguridad',
     badgeStyle: { background: 'linear-gradient(135deg, hsl(38 92% 48%), hsl(25 76% 38%))' },
     description: 'Incluye cinta de seguridad interior con mosquetón, broches laterales y cinta inferior tipo banano.',
-    image: '',
-    imgPosition: 'center',
+    image: premiumImg,
+    imgPosition: 'center 35%',
     colors: ['Blanco'],
     colorSwatches: ['#F2EFE9'],
     features: [
