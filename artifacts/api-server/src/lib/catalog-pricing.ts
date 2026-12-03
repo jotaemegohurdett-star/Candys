@@ -1,3 +1,5 @@
+import { CANONICAL_MODELS } from "./catalog-data";
+
 export const DEFAULT_PRICES: Record<string, number> = { M: 15990, L: 17990 };
 export const MODEL_PRICE_DEFAULTS: Record<string, Record<"M" | "L", number>> = {
   p12: { M: 15990, L: 17990 },
@@ -74,11 +76,15 @@ export function priceCheckout(
     const size = item.size ?? "";
     const price = resolvePrice(settings, item.productId, size);
     if (price === null) throw new CheckoutError("INVALID_PRODUCT", "Producto o talla no disponible.");
+    const color = typeof item.color === "string" ? item.color.trim() : "";
+    const model = CANONICAL_MODELS[item.productId as keyof typeof CANONICAL_MODELS];
+    if (model && !model.colors.some(availableColor => availableColor === color)) {
+      throw new CheckoutError("INVALID_PRODUCT", "El color seleccionado ya no está disponible.");
+    }
     const legacyId = stockVariantId(item.productId, size);
     const variantStocks = stocks.filter(row =>
       row.productId === item.productId && row.size === size && Boolean(row.id) && row.id !== legacyId,
     );
-    const color = typeof item.color === "string" ? item.color.trim() : "";
     const stock = variantStocks.length
       ? variantStocks.find(row => row.id === stockVariantId(item.productId, size, color))
       : stocks.find(row => row.productId === item.productId && row.size === size && (!row.id || row.id === legacyId));

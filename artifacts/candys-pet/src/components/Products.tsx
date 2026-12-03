@@ -19,15 +19,7 @@ import bestSellerImg from '@assets/porta-mascota-bomber-mas-vendido.jpg';
 import p2Img from '@assets/Screenshot_20260722-005735_Instagram~2_1784698640108.jpg';
 import p4Img from '@assets/Screenshot_20260722-051201_WhatsApp~2_1784713749256.jpg';
 import simpleCrudoImg from '../assets/porta-mascota-simple-crudo.jpg';
-import premiumBeigeImg from '../assets/porta-mascota-premium-beige.jpg';
-import premiumCelesteCieloImg from '../assets/porta-mascota-premium-celeste-cielo.jpg';
-import premiumChocolateImg from '../assets/porta-mascota-premium-chocolate.jpg';
-import premiumCrudoImg from '../assets/porta-mascota-premium-crudo.jpg';
-import premiumFucsiaImg from '../assets/porta-mascota-premium-fucsia.jpg';
-import premiumLilaImg from '../assets/porta-mascota-premium-lila.jpg';
-import premiumMostazaImg from '../assets/porta-mascota-premium-mostaza.jpg';
-import premiumNegroImg from '../assets/porta-mascota-premium-negro.jpg';
-import premiumVerdeBotellaImg from '../assets/porta-mascota-premium-verde-botella.jpg';
+import { PREMIUM_GALLERY } from '../lib/premium-gallery';
 
 /** Fallback local images used when no image is uploaded via admin panel */
 const LOCAL_IMAGES: Record<string, string> = {
@@ -41,17 +33,6 @@ const LOCAL_GALLERIES: Record<string, { url: string; color: string | null }[]> =
   p12: [
     { url: bestSellerImg, color: null },
     { url: simpleCrudoImg, color: 'Crudo' },
-  ],
-  p26: [
-    { url: premiumCelesteCieloImg, color: 'Celeste cielo' },
-    { url: premiumLilaImg, color: 'Lila' },
-    { url: premiumMostazaImg, color: 'Mostaza' },
-    { url: premiumFucsiaImg, color: 'Fucsia' },
-    { url: premiumVerdeBotellaImg, color: 'Verde botella' },
-    { url: premiumBeigeImg, color: 'Beige' },
-    { url: premiumNegroImg, color: 'Negro' },
-    { url: premiumChocolateImg, color: 'Chocolate' },
-    { url: premiumCrudoImg, color: 'Crudo' },
   ],
 };
 
@@ -578,7 +559,7 @@ function ProductCard({
   // Dynamic image gallery from admin panel, fallback to the bundled asset.
   const uploadedImages = catalog.catalog.images[product.id] ?? [];
   const localImage = LOCAL_IMAGES[product.id] ?? product.image;
-  const curatedGallery = LOCAL_GALLERIES[product.id];
+  const curatedGallery = product.id === 'p26' ? PREMIUM_GALLERY : LOCAL_GALLERIES[product.id];
   const galleryImages = [
     ...(product.id === 'p26'
       ? curatedGallery ?? []

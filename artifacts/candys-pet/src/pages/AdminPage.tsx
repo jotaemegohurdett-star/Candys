@@ -7,6 +7,7 @@ import {
   ChevronRight, ImagePlus, Palette
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { PREMIUM_GALLERY } from '../lib/premium-gallery';
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
 const CATALOG_UPDATED_KEY = 'candys-pet-catalog-updated';
@@ -1188,7 +1189,7 @@ const DEFAULT_IMAGE_COLORS = ['Rosa', 'Rosa Chicle', 'Lila', 'Azul Cielo', 'Azul
 const PRODUCT_IMAGE_COLORS: Record<string, string[]> = {
   p12: ['Granitos', 'Rosado', 'Negro', 'Chocolate', 'Crudo'],
   p25: ['Mostaza', 'Ocre', 'Celeste cielo', 'Verde botella', 'Lila', 'Fucsia', 'Beige', 'Turquesa'],
-  p26: ['Blanco'],
+  p26: ['Celeste cielo', 'Lila', 'Mostaza', 'Fucsia', 'Verde botella', 'Beige', 'Negro', 'Chocolate', 'Crudo'],
   p7: ['Celeste cielo'],
   p17: ['Fucsia'],
   p6: ['Azul Marino', 'Gris Marengo', 'Negro', 'Azul Celeste', 'Café'],
@@ -1346,7 +1347,9 @@ function ImagesTab({ products }: { products: Product[] }) {
 
       <div className="grid gap-4">
         {products.map(({ id: pid, name }) => {
-          const imgs = images.filter(i => i.productId === pid);
+          const isCuratedPremium = pid === 'p26';
+          const imgs = isCuratedPremium ? [] : images.filter(i => i.productId === pid);
+          const imageCount = isCuratedPremium ? PREMIUM_GALLERY.length : imgs.length;
           return (
             <div key={pid} className="rounded-2xl overflow-hidden"
               style={{ background: 'hsl(220 25% 12%)', border: '1px solid hsl(220 25% 20%)' }}>
@@ -1356,11 +1359,29 @@ function ImagesTab({ products }: { products: Product[] }) {
                 <span className="font-semibold text-white text-sm">{name}</span>
                 <span className="ml-auto text-xs px-2 py-0.5 rounded-full"
                   style={{ background: 'hsl(220 25% 20%)', color: 'rgba(255,255,255,0.5)' }}>
-                  {imgs.length} foto{imgs.length !== 1 ? 's' : ''}
+                  {imageCount} foto{imageCount !== 1 ? 's' : ''}
                 </span>
               </div>
               <div className="p-4 space-y-4">
-                 {imgs.length > 0 && (
+                {isCuratedPremium ? (
+                  <div>
+                    <p className="mb-3 text-xs" style={{ color: 'rgba(255,255,255,0.5)' }}>
+                      Galería activa: una imagen por color. Las imágenes antiguas guardadas quedan fuera de la tienda y no se eliminan.
+                    </p>
+                    <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                      {PREMIUM_GALLERY.map(image => (
+                        <figure key={image.color} className="overflow-hidden rounded-xl"
+                          style={{ background: 'hsl(220 25% 8%)', border: '1px solid hsl(220 25% 22%)' }}>
+                          <img src={image.url} alt={`Porta mascota Premium color ${image.color}`}
+                            className="aspect-square w-full object-cover" />
+                          <figcaption className="px-2 py-1.5 text-center text-xs text-white/75">
+                            {image.color}
+                          </figcaption>
+                        </figure>
+                      ))}
+                    </div>
+                  </div>
+                ) : imgs.length > 0 && (
                   <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                     {imgs.map((img, idx) => (
                       <div key={img.id} className="relative group aspect-square rounded-xl overflow-hidden"
@@ -1411,11 +1432,17 @@ function ImagesTab({ products }: { products: Product[] }) {
                     ))}
                   </div>
                 )}
-                 <ImageUploadButton
-                   productId={pid}
-                   colors={PRODUCT_IMAGE_COLORS[pid] ?? DEFAULT_IMAGE_COLORS}
-                   onUploaded={load}
-                 />
+                {isCuratedPremium ? (
+                  <p className="text-xs" style={{ color: 'rgba(255,255,255,0.42)' }}>
+                    Estas nueve fotos y colores son la galería activa de Premium.
+                  </p>
+                ) : (
+                  <ImageUploadButton
+                    productId={pid}
+                    colors={PRODUCT_IMAGE_COLORS[pid] ?? DEFAULT_IMAGE_COLORS}
+                    onUploaded={load}
+                  />
+                )}
               </div>
             </div>
           );

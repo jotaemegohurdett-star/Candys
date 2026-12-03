@@ -70,6 +70,33 @@ test("color variants keep separate inventory and require an available color", ()
   assert.equal(stockVariantId("p5", "M", "Celeste cielo"), "p5-M-celeste-cielo");
 });
 
+test("Premium accepts only its nine active colors, including after old stock remains stored", () => {
+  const activeColor = {
+    id: "p26-M-celeste-cielo",
+    productId: "p26",
+    productName: "Premium",
+    size: "M",
+    color: "Celeste cielo",
+    qty: 5,
+  };
+  const oldColors = [
+    { ...activeColor, id: "p26-M-blanco", color: "Blanco" },
+    { ...activeColor, id: "p26-M-ocre", color: "Ocre" },
+  ];
+  assert.equal(
+    priceCheckout([item({ productId: "p26", color: "Celeste cielo" })], settings, [activeColor])[0].stockId,
+    "p26-M-celeste-cielo",
+  );
+  assert.throws(
+    () => priceCheckout([item({ productId: "p26", color: "Blanco" })], settings, oldColors),
+    error => error instanceof CheckoutError && error.code === "INVALID_PRODUCT",
+  );
+  assert.throws(
+    () => priceCheckout([item({ productId: "p26", color: "Ocre" })], settings, oldColors),
+    error => error instanceof CheckoutError && error.code === "INVALID_PRODUCT",
+  );
+});
+
 test("merged catalog aliases stay hidden without deleting their stock history", () => {
   const rows = [
     { id: "p12-M", productId: "p12", size: "M", qty: 4 },
@@ -80,6 +107,15 @@ test("merged catalog aliases stay hidden without deleting their stock history", 
   assert.equal(canonicalProductId("p21"), "p12");
   assert.deepEqual(visibleStockRows(rows).map(row => row.id), ["p12-M-rosado", "p11-M"]);
   assert.equal(colorForStockRow(rows[1]), "Rosado");
+});
+
+test("admin and public stock hide retired Premium colors without deleting their rows", () => {
+  const rows = [
+    { id: "p26-M-celeste-cielo", productId: "p26", size: "M", qty: 5 },
+    { id: "p26-M-blanco", productId: "p26", size: "M", qty: 5 },
+    { id: "p26-M-ocre", productId: "p26", size: "M", qty: 5 },
+  ];
+  assert.deepEqual(visibleStockRows(rows).map(row => row.id), ["p26-M-celeste-cielo"]);
 });
 
 test("deleted products, untracked variants and unknown custom products are rejected", () => {
