@@ -37,6 +37,12 @@ const LOCAL_GALLERIES: Record<string, { url: string; color: string | null }[]> =
   ],
 };
 
+// Keep the two-dog lifestyle photos out of the simple Bomber product gallery.
+const HIDDEN_BOMBER_SIMPLE_IMAGE_IDS = [
+  '6e44b15a-76f7-4b37-af31-ac8ca8906901', // Chocolate carrier
+  '8d469132-7ff3-4883-9242-24b5f117e72d', // Black carrier
+];
+
 // p6 is the old duplicate of the current all-season Bomber product (p12).
 // p1 was the removed classic model and remains blocked defensively in case an
 // older API response or cached database row is ever returned.
@@ -558,10 +564,15 @@ function ProductCard({
   // Dynamic price from DB, fallback to local constant
   const currentPrice = catalog.getPrice(selectedSize, product.id);
   // Dynamic image gallery from admin panel, fallback to the bundled asset.
-  const uploadedImages = (catalog.catalog.images[product.id] ?? []).map(image => ({
-    ...image,
-    color: image.color ?? inferCatalogImageColor(image.url),
-  }));
+  const uploadedImages = (catalog.catalog.images[product.id] ?? [])
+    .filter(image => !(
+      product.id === 'p12'
+      && HIDDEN_BOMBER_SIMPLE_IMAGE_IDS.some(id => image.url.includes(id))
+    ))
+    .map(image => ({
+      ...image,
+      color: image.color ?? inferCatalogImageColor(image.url),
+    }));
   const localImage = LOCAL_IMAGES[product.id] ?? product.image;
   const curatedGallery = product.id === 'p26' ? PREMIUM_GALLERY : LOCAL_GALLERIES[product.id];
   const galleryImages = [
