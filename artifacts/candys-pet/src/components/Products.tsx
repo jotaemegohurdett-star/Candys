@@ -566,11 +566,14 @@ function ProductCard({
       : curatedGallery ??
       (localImage ? [{ url: localImage, color: null }] : [])),
     ...(product.id === 'p26' ? [] : uploadedImages),
-  ];
+  ].filter((image, index, allImages) =>
+    allImages.findIndex(candidate => candidate.url === image.url) === index,
+  );
   const safeGalleryIndex = galleryImages.length ? Math.min(galleryIndex, galleryImages.length - 1) : 0;
   const currentGalleryImage = galleryImages[safeGalleryIndex] ?? { url: '', color: null };
   const displayImage = currentGalleryImage.url;
   const currentImageColor = currentGalleryImage.color;
+  const selectedColorHasPhoto = Boolean(selectedColor && galleryImages.some(image => image.color === selectedColor));
 
   useEffect(() => {
     if (galleryIndex >= galleryImages.length) setGalleryIndex(0);
@@ -864,8 +867,19 @@ function ProductCard({
                 <div className="min-w-0">
                   <p className="text-sm text-gray-600">
                     <span className="font-semibold text-gray-800">Colores disponibles</span>
-                    {currentImageColor ? ` · Mostrando ${currentImageColor}` : ' · Consulta disponibilidad por WhatsApp'}
+                    {selectedColorHasPhoto
+                      ? ` · Foto de ${selectedColor}`
+                      : selectedColor
+                        ? ` · Sin foto específica de ${selectedColor}`
+                        : currentImageColor
+                          ? ` · Mostrando ${currentImageColor}`
+                          : ' · Consulta disponibilidad por WhatsApp'}
                   </p>
+                  {selectedColor && !selectedColorHasPhoto && (
+                    <p className="mt-1 text-[11px] text-amber-700">
+                      La imagen es referencial; aún no hay una foto individual para este tono.
+                    </p>
+                  )}
                   <div className="flex flex-wrap gap-1.5 mt-2">
                     {product.colors.map((color, index) => {
                       const imageIndex = galleryImages.findIndex(image => image.color === color);

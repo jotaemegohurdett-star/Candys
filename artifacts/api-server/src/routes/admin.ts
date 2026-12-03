@@ -355,9 +355,8 @@ router.post("/catalog/recover-original", adminGuard, async (_req, res) => {
 
 router.get("/images", adminGuard, async (_req, res) => {
   try {
-    const rows = (await db.select().from(productImagesTable)
-      .orderBy(asc(productImagesTable.productId), asc(productImagesTable.position)))
-      .filter(row => canonicalProductId(row.productId) !== "p26");
+    const rows = await db.select().from(productImagesTable)
+      .orderBy(asc(productImagesTable.productId), asc(productImagesTable.position));
     const legacyColors: Record<string, string> = {
       p2: "Chocolate",
       p7: "Celeste cielo",

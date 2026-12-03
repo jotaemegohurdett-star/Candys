@@ -1348,8 +1348,10 @@ function ImagesTab({ products }: { products: Product[] }) {
       <div className="grid gap-4">
         {products.map(({ id: pid, name }) => {
           const isCuratedPremium = pid === 'p26';
-          const imgs = isCuratedPremium ? [] : images.filter(i => i.productId === pid);
-          const imageCount = isCuratedPremium ? PREMIUM_GALLERY.length : imgs.length;
+          const imgs = images.filter(i => i.productId === pid);
+          const imageCount = isCuratedPremium
+            ? `${PREMIUM_GALLERY.length} activas · ${imgs.length} guardadas`
+            : `${imgs.length} foto${imgs.length !== 1 ? 's' : ''}`;
           return (
             <div key={pid} className="rounded-2xl overflow-hidden"
               style={{ background: 'hsl(220 25% 12%)', border: '1px solid hsl(220 25% 20%)' }}>
@@ -1359,7 +1361,7 @@ function ImagesTab({ products }: { products: Product[] }) {
                 <span className="font-semibold text-white text-sm">{name}</span>
                 <span className="ml-auto text-xs px-2 py-0.5 rounded-full"
                   style={{ background: 'hsl(220 25% 20%)', color: 'rgba(255,255,255,0.5)' }}>
-                  {imageCount} foto{imageCount !== 1 ? 's' : ''}
+                  {imageCount}
                 </span>
               </div>
               <div className="p-4 space-y-4">
@@ -1380,6 +1382,27 @@ function ImagesTab({ products }: { products: Product[] }) {
                         </figure>
                       ))}
                     </div>
+                    {imgs.length > 0 && (
+                      <details className="mt-4 rounded-xl px-3 py-2"
+                        style={{ background: 'hsl(220 25% 8%)', border: '1px solid hsl(220 25% 22%)' }}>
+                        <summary className="cursor-pointer text-xs text-white/70">
+                          Ver {imgs.length} fotos guardadas anteriormente; no se usan en la tienda
+                        </summary>
+                        <div className="mt-3 grid grid-cols-3 sm:grid-cols-4 gap-2">
+                          {imgs.map(image => (
+                            <figure key={image.id} className="overflow-hidden rounded-lg"
+                              style={{ background: 'hsl(220 25% 12%)' }}>
+                              <img src={image.url} alt="Foto Premium guardada anteriormente"
+                                className="aspect-square w-full object-cover"
+                                onError={event => { (event.target as HTMLImageElement).style.opacity = '0.2'; }} />
+                              <figcaption className="px-2 py-1.5 text-center text-[10px] text-white/55">
+                                {image.color || 'Sin color asignado'}
+                              </figcaption>
+                            </figure>
+                          ))}
+                        </div>
+                      </details>
+                    )}
                   </div>
                 ) : imgs.length > 0 && (
                   <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
