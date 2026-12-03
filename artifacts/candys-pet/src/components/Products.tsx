@@ -20,8 +20,14 @@ import p2Img from '@assets/Screenshot_20260722-005735_Instagram~2_1784698640108.
 import p4Img from '@assets/Screenshot_20260722-051201_WhatsApp~2_1784713749256.jpg';
 import simpleCrudoImg from '../assets/porta-mascota-simple-crudo.jpg';
 import premiumBeigeImg from '../assets/porta-mascota-premium-beige.jpg';
-import premiumOcreImg from '../assets/porta-mascota-premium-ocre.jpg';
+import premiumCelesteCieloImg from '../assets/porta-mascota-premium-celeste-cielo.jpg';
+import premiumChocolateImg from '../assets/porta-mascota-premium-chocolate.jpg';
+import premiumCrudoImg from '../assets/porta-mascota-premium-crudo.jpg';
 import premiumFucsiaImg from '../assets/porta-mascota-premium-fucsia.jpg';
+import premiumLilaImg from '../assets/porta-mascota-premium-lila.jpg';
+import premiumMostazaImg from '../assets/porta-mascota-premium-mostaza.jpg';
+import premiumNegroImg from '../assets/porta-mascota-premium-negro.jpg';
+import premiumVerdeBotellaImg from '../assets/porta-mascota-premium-verde-botella.jpg';
 
 /** Fallback local images used when no image is uploaded via admin panel */
 const LOCAL_IMAGES: Record<string, string> = {
@@ -37,9 +43,15 @@ const LOCAL_GALLERIES: Record<string, { url: string; color: string | null }[]> =
     { url: simpleCrudoImg, color: 'Crudo' },
   ],
   p26: [
-    { url: premiumBeigeImg, color: 'Beige' },
-    { url: premiumOcreImg, color: 'Ocre' },
+    { url: premiumCelesteCieloImg, color: 'Celeste cielo' },
+    { url: premiumLilaImg, color: 'Lila' },
+    { url: premiumMostazaImg, color: 'Mostaza' },
     { url: premiumFucsiaImg, color: 'Fucsia' },
+    { url: premiumVerdeBotellaImg, color: 'Verde botella' },
+    { url: premiumBeigeImg, color: 'Beige' },
+    { url: premiumNegroImg, color: 'Negro' },
+    { url: premiumChocolateImg, color: 'Chocolate' },
+    { url: premiumCrudoImg, color: 'Crudo' },
   ],
 };
 
@@ -109,8 +121,8 @@ const KNOWN_PRODUCTS = [
     description: 'Incluye cinta de seguridad interior con mosquetón, broches laterales y cinta inferior tipo banano.',
     image: '',
     imgPosition: 'center 35%',
-    colors: ['Blanco', 'Beige', 'Ocre', 'Fucsia'],
-    colorSwatches: ['#F2EFE9', '#DCCBB0', '#B97732', '#D72B88'],
+    colors: ['Celeste cielo', 'Lila', 'Mostaza', 'Fucsia', 'Verde botella', 'Beige', 'Negro', 'Chocolate', 'Crudo'],
+    colorSwatches: ['#8ECBE5', '#B9A0D6', '#C99A24', '#D72B88', '#204D3A', '#DCCBB0', '#111111', '#5D3828', '#E5D4B4'],
     features: [
       'Cinta interior con mosquetón',
       'Broches laterales en el cuello',
@@ -566,10 +578,13 @@ function ProductCard({
   // Dynamic image gallery from admin panel, fallback to the bundled asset.
   const uploadedImages = catalog.catalog.images[product.id] ?? [];
   const localImage = LOCAL_IMAGES[product.id] ?? product.image;
+  const curatedGallery = LOCAL_GALLERIES[product.id];
   const galleryImages = [
-    ...(LOCAL_GALLERIES[product.id] ??
+    ...(product.id === 'p26'
+      ? curatedGallery ?? []
+      : curatedGallery ??
       (localImage ? [{ url: localImage, color: null }] : [])),
-    ...uploadedImages,
+    ...(product.id === 'p26' ? [] : uploadedImages),
   ];
   const safeGalleryIndex = galleryImages.length ? Math.min(galleryIndex, galleryImages.length - 1) : 0;
   const currentGalleryImage = galleryImages[safeGalleryIndex] ?? { url: '', color: null };
