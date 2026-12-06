@@ -560,6 +560,7 @@ function ProductCard({
   const [galleryIndex, setGalleryIndex] = useState(0);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const cardRef = useRef<HTMLDivElement>(null);
+  const galleryTouchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   // Dynamic price from DB, fallback to local constant
   const currentPrice = catalog.getPrice(selectedSize, product.id);
@@ -608,6 +609,30 @@ function ProductCard({
     const x = ((e.clientX - rect.left) / rect.width - 0.5) * 14;
     const y = ((e.clientY - rect.top) / rect.height - 0.5) * -14;
     setTilt({ x: y, y: x });
+  };
+
+  const handleGalleryTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
+    if (event.touches.length !== 1 || (event.target as HTMLElement).closest('button')) {
+      galleryTouchStartRef.current = null;
+      return;
+    }
+    const touch = event.touches[0];
+    galleryTouchStartRef.current = { x: touch.clientX, y: touch.clientY };
+  };
+
+  const handleGalleryTouchEnd = (event: React.TouchEvent<HTMLDivElement>) => {
+    const start = galleryTouchStartRef.current;
+    galleryTouchStartRef.current = null;
+    if (!start || galleryImages.length < 2) return;
+
+    const touch = event.changedTouches[0];
+    const deltaX = touch.clientX - start.x;
+    const deltaY = touch.clientY - start.y;
+    if (Math.abs(deltaX) < 40 || Math.abs(deltaX) < Math.abs(deltaY) * 1.3) return;
+
+    setGalleryIndex(index =>
+      (index + (deltaX < 0 ? 1 : -1) + galleryImages.length) % galleryImages.length,
+    );
   };
 
   const handleAddToCart = () => {
@@ -758,7 +783,13 @@ function ProductCard({
         <div className="flex flex-col md:flex-row max-h-[92vh] md:max-h-[640px]">
 
           {/* Image panel */}
-          <div className="w-full md:w-1/2 relative bg-gray-100 min-h-[280px]">
+          <div
+            className="w-full md:w-1/2 relative bg-gray-100 min-h-[280px]"
+            onTouchStart={handleGalleryTouchStart}
+            onTouchEnd={handleGalleryTouchEnd}
+            onTouchCancel={() => { galleryTouchStartRef.current = null; }}
+            style={{ touchAction: 'pan-y' }}
+          >
             {displayImage ? (
               <img
                 src={displayImage}
@@ -831,7 +862,10 @@ function ProductCard({
             )}
             {/* AGOTADO en modal — talla seleccionada sin stock */}
             {outOfStock && (
-              <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+              <div
+                className="absolute inset-0 flex items-center justify-center bg-black/50"
+                style={{ pointerEvents: 'none' }}
+              >
                 <span className="px-6 py-2.5 rounded-full font-black tracking-widest uppercase text-white border-2 border-white/80 text-sm"
                   style={{ background: 'hsl(0 72% 42%)', letterSpacing: '0.2em', boxShadow: '0 4px 24px rgba(0,0,0,0.5)' }}>
                   AGOTADO
