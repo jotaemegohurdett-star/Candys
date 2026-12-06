@@ -109,8 +109,8 @@ const KNOWN_PRODUCTS = [
     description: 'Incluye cinta de seguridad interior con mosquetón, broches laterales y cinta inferior tipo banano.',
     image: '',
     imgPosition: 'center 35%',
-    colors: ['Celeste cielo', 'Lila', 'Mostaza', 'Fucsia', 'Verde botella', 'Beige', 'Negro', 'Chocolate', 'Crudo'],
-    colorSwatches: ['#8ECBE5', '#B9A0D6', '#C99A24', '#D72B88', '#204D3A', '#DCCBB0', '#111111', '#5D3828', '#E5D4B4'],
+    colors: ['Celeste cielo', 'Lila', 'Mostaza', 'Fucsia', 'Verde botella', 'Beige', 'Negro', 'Chocolate', 'Crudo', 'Gris', 'Turquesa'],
+    colorSwatches: ['#8ECBE5', '#B9A0D6', '#C99A24', '#D72B88', '#204D3A', '#DCCBB0', '#111111', '#5D3828', '#E5D4B4', '#85898F', '#2DB6B0'],
     features: [
       'Cinta interior con mosquetón',
       'Broches laterales en el cuello',

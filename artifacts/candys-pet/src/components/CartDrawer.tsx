@@ -159,6 +159,9 @@ export function CartDrawer() {
         if (estimatedDeliveryDays !== null) {
           message += `Plazo estimado: hasta ${estimatedDeliveryDays} días hábiles desde la confirmación del pago.\n`;
         }
+        if (shippingProvider === 'paket') {
+          message += 'Paket realiza repartos de lunes a jueves.\n';
+        }
       }
       message += `\nTotal: $${grandTotal.toLocaleString('es-CL')}\n`;
 
@@ -573,6 +576,11 @@ export function CartDrawer() {
                       <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
                         El despacho gratis sobre $49.900 se mantiene en las regiones actualmente cubiertas.
                       </p>
+                      {shippingProvider === 'paket' && (
+                        <p className="mt-2 rounded-lg bg-primary/5 px-3 py-2 text-[11px] leading-relaxed text-foreground/75">
+                          Paket realiza repartos de lunes a jueves.
+                        </p>
+                      )}
                     </div>
                   )}
 

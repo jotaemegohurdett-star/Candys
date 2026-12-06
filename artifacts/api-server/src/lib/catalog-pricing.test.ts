@@ -115,7 +115,7 @@ test("color variants keep separate inventory and require an available color", ()
   assert.equal(stockVariantId("p5", "M", "Celeste cielo"), "p5-M-celeste-cielo");
 });
 
-test("Premium accepts only its nine active colors, including after old stock remains stored", () => {
+test("Premium accepts its eleven active colors, including gray and turquoise", () => {
   const activeColor = {
     id: "p26-M-celeste-cielo",
     productId: "p26",
@@ -131,6 +131,18 @@ test("Premium accepts only its nine active colors, including after old stock rem
   assert.equal(
     priceCheckout([item({ productId: "p26", color: "Celeste cielo" })], settings, [activeColor])[0].stockId,
     "p26-M-celeste-cielo",
+  );
+  assert.equal(
+    priceCheckout([item({ productId: "p26", color: "Gris" })], settings, [
+      { ...activeColor, id: "p26-M-gris" },
+    ])[0].stockId,
+    "p26-M-gris",
+  );
+  assert.equal(
+    priceCheckout([item({ productId: "p26", color: "Turquesa" })], settings, [
+      { ...activeColor, id: "p26-M-turquesa" },
+    ])[0].stockId,
+    "p26-M-turquesa",
   );
   assert.throws(
     () => priceCheckout([item({ productId: "p26", color: "Blanco" })], settings, oldColors),

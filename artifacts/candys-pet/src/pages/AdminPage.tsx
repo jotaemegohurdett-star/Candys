@@ -1190,7 +1190,7 @@ const DEFAULT_IMAGE_COLORS = ['Rosa', 'Rosa Chicle', 'Lila', 'Azul Cielo', 'Azul
 const PRODUCT_IMAGE_COLORS: Record<string, string[]> = {
   p12: ['Granitos', 'Rosado', 'Negro', 'Chocolate', 'Crudo'],
   p25: ['Mostaza', 'Ocre', 'Celeste cielo', 'Verde botella', 'Lila', 'Fucsia', 'Beige', 'Turquesa'],
-  p26: ['Celeste cielo', 'Lila', 'Mostaza', 'Fucsia', 'Verde botella', 'Beige', 'Negro', 'Chocolate', 'Crudo'],
+  p26: ['Celeste cielo', 'Lila', 'Mostaza', 'Fucsia', 'Verde botella', 'Beige', 'Negro', 'Chocolate', 'Crudo', 'Gris', 'Turquesa'],
   p7: ['Celeste cielo'],
   p17: ['Fucsia'],
   p6: ['Azul Marino', 'Gris Marengo', 'Negro', 'Azul Celeste', 'Café'],
@@ -1378,8 +1378,8 @@ function ImagesTab({ products }: { products: Product[] }) {
                       Galería activa: una imagen por color. Las imágenes antiguas guardadas quedan fuera de la tienda y no se eliminan.
                     </p>
                     <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                      {PREMIUM_GALLERY.map(image => (
-                        <figure key={image.color} className="overflow-hidden rounded-xl"
+                      {PREMIUM_GALLERY.map((image, index) => (
+                        <figure key={`${image.color}-${index}`} className="overflow-hidden rounded-xl"
                           style={{ background: 'hsl(220 25% 8%)', border: '1px solid hsl(220 25% 22%)' }}>
                           <img src={image.url} alt={`Porta mascota Premium color ${image.color}`}
                             className="aspect-square w-full object-cover" />
@@ -1464,7 +1464,7 @@ function ImagesTab({ products }: { products: Product[] }) {
                 )}
                 {isCuratedPremium ? (
                   <p className="text-xs" style={{ color: 'rgba(255,255,255,0.42)' }}>
-                    Estas nueve fotos y colores son la galería activa de Premium.
+                    Estas once fotos y colores son la galería activa de Premium.
                   </p>
                 ) : (
                   <ImageUploadButton

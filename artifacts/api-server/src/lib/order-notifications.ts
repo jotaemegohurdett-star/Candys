@@ -74,6 +74,8 @@ function fulfillmentDetails(order: Order): string {
   const deliveryDays = getEstimatedDeliveryBusinessDays(order.shippingRegion);
   return [
     order.shippingProvider && `Despacho: ${order.shippingProvider}`,
+    order.shippingProvider?.toLocaleLowerCase("es-CL").startsWith("paket") &&
+      "Paket realiza repartos de lunes a jueves",
     order.shippingRecipient && `Recibe: ${order.shippingRecipient}`,
     order.shippingAddress && `${isBranchDelivery ? "Sucursal" : "Dirección"}: ${order.shippingAddress}`,
     order.shippingComuna && `Comuna: ${order.shippingComuna}`,
