@@ -37,11 +37,18 @@ const LOCAL_GALLERIES: Record<string, { url: string; color: string | null }[]> =
   ],
 };
 
-// Keep the two-dog lifestyle photos out of the simple Bomber product gallery.
+// Keep the chocolate lifestyle photo out of the simple Bomber gallery.
+// The black lifestyle photo is the preferred real product photo and stays visible.
 const HIDDEN_BOMBER_SIMPLE_IMAGE_IDS = [
   '6e44b15a-76f7-4b37-af31-ac8ca8906901', // Chocolate carrier
-  '8d469132-7ff3-4883-9242-24b5f117e72d', // Black carrier
 ];
+
+const normalizeGalleryColor = (color: string | null | undefined) =>
+  (color ?? '')
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase('es-CL');
 
 // p6 is the old duplicate of the current all-season Bomber product (p12).
 // p1 was the removed classic model and remains blocked defensively in case an
@@ -589,7 +596,11 @@ function ProductCard({
   const currentGalleryImage = galleryImages[safeGalleryIndex] ?? { url: '', color: null };
   const displayImage = currentGalleryImage.url;
   const currentImageColor = currentGalleryImage.color;
-  const selectedColorHasPhoto = Boolean(selectedColor && galleryImages.some(image => image.color === selectedColor));
+  const selectedColorHasPhoto = Boolean(
+    selectedColor && galleryImages.some(image =>
+      normalizeGalleryColor(image.color) === normalizeGalleryColor(selectedColor),
+    ),
+  );
 
   useEffect(() => {
     if (galleryIndex >= galleryImages.length) setGalleryIndex(0);
@@ -918,20 +929,15 @@ function ProductCard({
                     <span className="font-semibold text-gray-800">Colores disponibles</span>
                     {selectedColorHasPhoto
                       ? ` · Foto de ${selectedColor}`
-                      : selectedColor
-                        ? ` · Sin foto específica de ${selectedColor}`
-                        : currentImageColor
-                          ? ` · Mostrando ${currentImageColor}`
-                          : ' · Consulta disponibilidad por WhatsApp'}
+                      : currentImageColor
+                        ? ` · Mostrando ${currentImageColor}`
+                        : ''}
                   </p>
-                  {selectedColor && !selectedColorHasPhoto && (
-                    <p className="mt-1 text-[11px] text-amber-700">
-                      La imagen es referencial; aún no hay una foto individual para este tono.
-                    </p>
-                  )}
                   <div className="flex flex-wrap gap-1.5 mt-2">
                     {product.colors.map((color, index) => {
-                      const imageIndex = galleryImages.findIndex(image => image.color === color);
+                      const imageIndex = galleryImages.findIndex(image =>
+                        normalizeGalleryColor(image.color) === normalizeGalleryColor(color),
+                      );
                       return (
                         <button
                           key={color}
