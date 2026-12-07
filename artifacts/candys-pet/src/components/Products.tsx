@@ -591,12 +591,7 @@ function ProductCard({
     ...(product.id === 'p26' ? [] : uploadedImages),
   ].filter((image, index, allImages) =>
     allImages.findIndex(candidate => candidate.url === image.url) === index,
-  ).filter((image, index, allImages) => {
-    const colorKey = normalizeGalleryColor(image.color);
-    return !colorKey || allImages.findIndex(candidate =>
-      normalizeGalleryColor(candidate.color) === colorKey,
-    ) === index;
-  });
+  );
   const galleryImages = uniqueGalleryImages;
   const safeGalleryIndex = galleryImages.length ? Math.min(galleryIndex, galleryImages.length - 1) : 0;
   const currentGalleryImage = galleryImages[safeGalleryIndex] ?? { url: '', color: null };
@@ -708,15 +703,14 @@ function ProductCard({
           >
             <div className="flex flex-col h-full">
               {/* Image */}
-              <div className="relative aspect-[3/4] overflow-hidden">
+              <div className="relative aspect-[2/3] sm:aspect-[3/4] overflow-hidden bg-gray-100">
                 {displayImage ? (
                   <img
                     src={displayImage}
-                    alt={`${product.name} — porta mascota tipo banano y bolso manos libres para perros y gatos, hecho a mano en Chile`}
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-107"
+                    alt={`${product.name}${currentImageColor ? ` color ${currentImageColor}` : ''} — portamascotas tipo banano para perros y gatos`}
+                    className="w-full h-full object-contain"
                     loading="lazy"
                     decoding="async"
-                    style={{ objectPosition: product.imgPosition }}
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-pink-50 via-white to-amber-50">
@@ -733,7 +727,7 @@ function ProductCard({
                     </div>
                   </div>
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent" />
 
                 {/* Badge */}
                 <div
@@ -801,7 +795,7 @@ function ProductCard({
 
           {/* Image panel */}
           <div
-            className="w-full h-[38vh] min-h-[240px] max-h-[360px] md:h-auto md:min-h-[440px] md:w-1/2 relative bg-gray-100"
+            className="w-full h-[44vh] min-h-[300px] max-h-[420px] md:h-auto md:min-h-[440px] md:w-1/2 relative bg-gray-100"
             onTouchStart={handleGalleryTouchStart}
             onTouchEnd={handleGalleryTouchEnd}
             onTouchCancel={() => { galleryTouchStartRef.current = null; }}
@@ -819,7 +813,7 @@ function ProductCard({
                 <span className="px-8 text-center font-heading text-2xl font-bold text-gray-600">{product.name}</span>
               </div>
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/35 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/15 to-transparent" />
             <div
               className="absolute top-5 left-5 px-3 py-1 rounded-full text-xs font-bold text-white shadow-md"
               style={product.badgeStyle}
