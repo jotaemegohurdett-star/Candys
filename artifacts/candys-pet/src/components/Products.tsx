@@ -29,19 +29,37 @@ const LOCAL_IMAGES: Record<string, string> = {
   p4: p4Img,
 };
 
-/** Local catalog photos: color labels connect each image to the matching option. */
-const LOCAL_GALLERIES: Record<string, { url: string; color: string | null }[]> = {
-  p12: [
-    { url: bestSellerImg, color: null },
-    { url: simpleCrudoImg, color: 'Crudo' },
-  ],
-};
-
 // Keep the chocolate lifestyle photo out of the simple Bomber gallery.
 // The black lifestyle photo is the preferred real product photo and stays visible.
 const HIDDEN_BOMBER_SIMPLE_IMAGE_IDS = [
   '6e44b15a-76f7-4b37-af31-ac8ca8906901', // Chocolate carrier
 ];
+
+const BOMBER_SIMPLE_PHOTOS = [
+  {
+    color: 'Rosado',
+    imageId: '1087bdae-0c2b-40a7-b8ab-fe14391f1be6',
+  },
+  {
+    color: 'Negro',
+    imageId: 'f7557374-94ea-4a45-b3e2-9cd00b446e66',
+  },
+  {
+    color: 'Crudo',
+    imageId: null,
+  },
+  {
+    color: 'Chocolate',
+    imageId: '22ca97d1-2dba-4ff3-8f7b-2c6de0df0c7e',
+  },
+] as const;
+
+const BOMBER_SIMPLE_FOCUS: Record<string, string> = {
+  Rosado: 'center 58%',
+  Negro: 'center 58%',
+  Crudo: 'center 56%',
+  Chocolate: 'center 58%',
+};
 
 const normalizeGalleryColor = (color: string | null | undefined) =>
   (color ?? '')
@@ -79,8 +97,8 @@ const KNOWN_PRODUCTS = [
       'Tela Bomber semi elasticada, liviana y suave para todas las temporadas. Incluye cinta interior de seguridad y mosquetón para anclar al arnés.',
     image: bestSellerImg,
     imgPosition: 'center 20%',
-    colors: ['Granitos', 'Rosado', 'Negro', 'Chocolate', 'Crudo'],
-    colorSwatches: ['#8B7868', '#D84B86', '#111111', '#5D3828', '#E5D4B4'],
+    colors: ['Rosado', 'Negro', 'Crudo', 'Chocolate'],
+    colorSwatches: ['#D84B86', '#111111', '#E5D4B4', '#5D3828'],
     features: [
       'Tela liviana semi elastizada y suave',
       'Para todas las temporadas',
@@ -582,17 +600,29 @@ function ProductCard({
       color: image.color ?? inferCatalogImageColor(image.url),
     }));
   const localImage = LOCAL_IMAGES[product.id] ?? product.image;
-  const curatedGallery = product.id === 'p26' ? PREMIUM_GALLERY : LOCAL_GALLERIES[product.id];
-  const uniqueGalleryImages = [
-    ...(product.id === 'p26'
-      ? curatedGallery ?? []
-      : curatedGallery ??
-      (localImage ? [{ url: localImage, color: null }] : [])),
-    ...(product.id === 'p26' ? [] : uploadedImages),
-  ].filter((image, index, allImages) =>
-    allImages.findIndex(candidate => candidate.url === image.url) === index,
-  );
-  const galleryImages = uniqueGalleryImages;
+  const bomerSimpleGallery = product.id === 'p12'
+    ? BOMBER_SIMPLE_PHOTOS.map(({ color, imageId }) => {
+        const preferredImage = imageId
+          ? uploadedImages.find(image => image.url.includes(imageId) && normalizeGalleryColor(image.color) === normalizeGalleryColor(color))
+          : undefined;
+        const matchingImage = preferredImage
+          ?? uploadedImages.find(image => normalizeGalleryColor(image.color) === normalizeGalleryColor(color));
+        const fallbackUrl = imageId
+          ? `${import.meta.env.BASE_URL}catalog-recovered/${imageId}.jpg`
+          : simpleCrudoImg;
+        return { url: matchingImage?.url ?? fallbackUrl, color };
+      })
+    : [];
+  const galleryImages = product.id === 'p26'
+    ? PREMIUM_GALLERY
+    : product.id === 'p12'
+      ? bomerSimpleGallery
+      : [
+          ...(localImage ? [{ url: localImage, color: null }] : []),
+          ...uploadedImages,
+        ].filter((image, index, allImages) =>
+          allImages.findIndex(candidate => candidate.url === image.url) === index,
+        );
   const safeGalleryIndex = galleryImages.length ? Math.min(galleryIndex, galleryImages.length - 1) : 0;
   const currentGalleryImage = galleryImages[safeGalleryIndex] ?? { url: '', color: null };
   const displayImage = currentGalleryImage.url;
@@ -708,9 +738,10 @@ function ProductCard({
                   <img
                     src={displayImage}
                     alt={`${product.name}${currentImageColor ? ` color ${currentImageColor}` : ''} — portamascotas tipo banano para perros y gatos`}
-                    className="w-full h-full object-contain"
+                    className={`w-full h-full ${product.id === 'p12' ? 'object-cover' : 'object-contain'}`}
                     loading="lazy"
                     decoding="async"
+                    style={product.id === 'p12' ? { objectPosition: BOMBER_SIMPLE_FOCUS[currentImageColor ?? ''] ?? 'center 58%' } : undefined}
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-pink-50 via-white to-amber-50">
@@ -805,8 +836,8 @@ function ProductCard({
               <img
                 src={displayImage}
                 alt={`${product.name}${currentImageColor ? ` — color ${currentImageColor}` : ''} — porta mascota tipo banano y bolso manos libres para perros y gatos, hecho a mano en Chile`}
-                className="w-full h-full object-contain absolute inset-0"
-                style={{ objectPosition: 'center' }}
+                className={`w-full h-full absolute inset-0 ${product.id === 'p12' ? 'object-cover' : 'object-contain'}`}
+                style={{ objectPosition: product.id === 'p12' ? BOMBER_SIMPLE_FOCUS[currentImageColor ?? ''] ?? 'center 58%' : 'center' }}
               />
             ) : (
               <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-pink-100 to-purple-100">

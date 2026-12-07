@@ -2,7 +2,7 @@ export const CANONICAL_MODELS = {
   p12: {
     name: "Porta mascota Bomber simple",
     aliases: ["p2", "p6", "p9", "p21", "p22", "p23", "p24", "p35"],
-    colors: ["Granitos", "Rosado", "Negro", "Chocolate", "Crudo"],
+    colors: ["Rosado", "Negro", "Crudo", "Chocolate"],
   },
   p25: {
     name: "Porta mascota Sofía simple",
