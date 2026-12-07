@@ -583,7 +583,7 @@ function ProductCard({
     }));
   const localImage = LOCAL_IMAGES[product.id] ?? product.image;
   const curatedGallery = product.id === 'p26' ? PREMIUM_GALLERY : LOCAL_GALLERIES[product.id];
-  const galleryImages = [
+  const uniqueGalleryImages = [
     ...(product.id === 'p26'
       ? curatedGallery ?? []
       : curatedGallery ??
@@ -591,7 +591,13 @@ function ProductCard({
     ...(product.id === 'p26' ? [] : uploadedImages),
   ].filter((image, index, allImages) =>
     allImages.findIndex(candidate => candidate.url === image.url) === index,
-  );
+  ).filter((image, index, allImages) => {
+    const colorKey = normalizeGalleryColor(image.color);
+    return !colorKey || allImages.findIndex(candidate =>
+      normalizeGalleryColor(candidate.color) === colorKey,
+    ) === index;
+  });
+  const galleryImages = uniqueGalleryImages;
   const safeGalleryIndex = galleryImages.length ? Math.min(galleryIndex, galleryImages.length - 1) : 0;
   const currentGalleryImage = galleryImages[safeGalleryIndex] ?? { url: '', color: null };
   const displayImage = currentGalleryImage.url;
@@ -795,7 +801,7 @@ function ProductCard({
 
           {/* Image panel */}
           <div
-            className="w-full md:w-1/2 relative bg-gray-100 min-h-[280px]"
+            className="w-full h-[38vh] min-h-[240px] max-h-[360px] md:h-auto md:min-h-[440px] md:w-1/2 relative bg-gray-100"
             onTouchStart={handleGalleryTouchStart}
             onTouchEnd={handleGalleryTouchEnd}
             onTouchCancel={() => { galleryTouchStartRef.current = null; }}
@@ -805,8 +811,8 @@ function ProductCard({
               <img
                 src={displayImage}
                 alt={`${product.name}${currentImageColor ? ` — color ${currentImageColor}` : ''} — porta mascota tipo banano y bolso manos libres para perros y gatos, hecho a mano en Chile`}
-                className="w-full h-full object-cover absolute inset-0"
-                style={{ objectPosition: product.imgPosition }}
+                className="w-full h-full object-contain absolute inset-0"
+                style={{ objectPosition: 'center' }}
               />
             ) : (
               <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-pink-100 to-purple-100">
