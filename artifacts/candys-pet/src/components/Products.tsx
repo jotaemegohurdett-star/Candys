@@ -35,10 +35,11 @@ const HIDDEN_BOMBER_SIMPLE_IMAGE_IDS = [
   '6e44b15a-76f7-4b37-af31-ac8ca8906901', // Chocolate carrier
 ];
 
-const BOMBER_SIMPLE_PHOTOS = [
+const BOMBER_SIMPLE_PHOTOS: Array<{ color: string; imageId: string | null; fallbackFilename?: string }> = [
   {
     color: 'Rosado',
-    imageId: '1087bdae-0c2b-40a7-b8ab-fe14391f1be6',
+    imageId: 'fd171ece-681c-4f8c-abe2-7419fdca48a6',
+    fallbackFilename: 'bomber-simple-rosado.jpg',
   },
   {
     color: 'Negro',
@@ -52,13 +53,20 @@ const BOMBER_SIMPLE_PHOTOS = [
     color: 'Chocolate',
     imageId: '22ca97d1-2dba-4ff3-8f7b-2c6de0df0c7e',
   },
-] as const;
+];
 
 const BOMBER_SIMPLE_FOCUS: Record<string, string> = {
   Rosado: 'center 58%',
   Negro: 'center 58%',
   Crudo: 'center 56%',
   Chocolate: 'center 58%',
+};
+
+const BOMBER_SIMPLE_STAGE: Record<string, string> = {
+  Rosado: 'radial-gradient(ellipse at 50% 45%, #fff8fa 0%, #f4e7eb 70%, #e7d8dd 100%)',
+  Negro: 'radial-gradient(ellipse at 50% 45%, #ffffff 0%, #f1f2f4 70%, #e0e3e8 100%)',
+  Crudo: 'radial-gradient(ellipse at 50% 45%, #fffefa 0%, #f4f0e6 70%, #e7dfd0 100%)',
+  Chocolate: 'radial-gradient(ellipse at 50% 45%, #fffaf4 0%, #f1e5d8 70%, #ded0c1 100%)',
 };
 
 const SOFIA_SIMPLE_PHOTOS = [
@@ -611,14 +619,18 @@ function ProductCard({
     }));
   const localImage = LOCAL_IMAGES[product.id] ?? product.image;
   const bomerSimpleGallery = product.id === 'p12'
-    ? BOMBER_SIMPLE_PHOTOS.map(({ color, imageId }) => {
+    ? BOMBER_SIMPLE_PHOTOS.map(({ color, imageId, fallbackFilename }) => {
         const preferredImage = imageId
           ? uploadedImages.find(image => image.url.includes(imageId) && normalizeGalleryColor(image.color) === normalizeGalleryColor(color))
           : undefined;
-        const matchingImage = preferredImage
-          ?? uploadedImages.find(image => normalizeGalleryColor(image.color) === normalizeGalleryColor(color));
+        const matchingImage = fallbackFilename
+          ? undefined
+          : preferredImage
+            ?? (imageId
+              ? undefined
+              : uploadedImages.find(image => normalizeGalleryColor(image.color) === normalizeGalleryColor(color)));
         const fallbackUrl = imageId
-          ? `${import.meta.env.BASE_URL}catalog-recovered/${imageId}.jpg`
+          ? `${import.meta.env.BASE_URL}catalog-recovered/${fallbackFilename ?? `${imageId}.jpg`}`
           : simpleCrudoImg;
         return { url: matchingImage?.url ?? fallbackUrl, color };
       })
@@ -646,11 +658,13 @@ function ProductCard({
   const displayImage = currentGalleryImage.url;
   const currentImageColor = currentGalleryImage.color;
   const productImageClass = product.id === 'p12'
-    ? 'object-cover scale-[1.12]'
+    ? 'object-contain'
     : product.id === 'p26'
       ? 'object-contain scale-[1.18] transition-transform duration-500'
       : 'object-contain';
-  const productImageStageStyle = product.id === 'p26'
+  const productImageStageStyle = product.id === 'p12'
+    ? { background: BOMBER_SIMPLE_STAGE[currentImageColor ?? 'Rosado'] ?? BOMBER_SIMPLE_STAGE.Rosado }
+    : product.id === 'p26'
     ? {
         background: 'radial-gradient(ellipse at 50% 42%, #fff 0%, #f6f2ea 68%, #e8e1d5 100%)',
       }
