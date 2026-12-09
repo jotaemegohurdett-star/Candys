@@ -61,6 +61,21 @@ const BOMBER_SIMPLE_FOCUS: Record<string, string> = {
   Chocolate: 'center 58%',
 };
 
+const SOFIA_SIMPLE_PHOTOS = [
+  { color: 'Mostaza', filename: 'sofia-simple-mostaza-01.jpg' },
+  { color: 'Mostaza', filename: 'sofia-simple-mostaza-02.jpg' },
+  { color: 'Ocre', filename: 'sofia-simple-ocre-01.jpg' },
+  { color: 'Ocre', filename: 'sofia-simple-ocre-02.jpg' },
+  { color: 'Celeste cielo', filename: 'sofia-simple-celeste-01.jpg' },
+  { color: 'Verde botella', filename: 'sofia-simple-verde-01.jpg' },
+  { color: 'Verde botella', filename: 'sofia-simple-verde-02.jpg' },
+  { color: 'Lila', filename: 'sofia-simple-lila-01.jpg' },
+  { color: 'Lila', filename: 'sofia-simple-lila-02.jpg' },
+  { color: 'Fucsia', filename: 'sofia-simple-fucsia-01.jpg' },
+  { color: 'Beige', filename: 'sofia-simple-beige-01.jpg' },
+  { color: 'Turquesa', filename: 'sofia-simple-turquesa-01.jpg' },
+] as const;
+
 const normalizeGalleryColor = (color: string | null | undefined) =>
   (color ?? '')
     .trim()
@@ -613,11 +628,36 @@ function ProductCard({
         return { url: matchingImage?.url ?? fallbackUrl, color };
       })
     : [];
+  const sofiaSimpleGallery = product.id === 'p25'
+    ? (() => {
+        const hasCompletePhotoCoverage = product.colors.every(color =>
+          uploadedImages.some(image =>
+            normalizeGalleryColor(image.color) === normalizeGalleryColor(color),
+          ),
+        );
+        return product.colors.flatMap(color => {
+          const matchingImages = uploadedImages.filter(image =>
+            normalizeGalleryColor(image.color) === normalizeGalleryColor(color),
+          );
+          const attachedImages = hasCompletePhotoCoverage
+            ? []
+            : SOFIA_SIMPLE_PHOTOS
+                .filter(image => normalizeGalleryColor(image.color) === normalizeGalleryColor(color))
+                .map(image => ({
+                  url: `${import.meta.env.BASE_URL}catalog-recovered/${image.filename}`,
+                  color: image.color,
+                }));
+          return [...matchingImages, ...attachedImages];
+        });
+      })()
+    : [];
   const galleryImages = product.id === 'p26'
     ? PREMIUM_GALLERY
     : product.id === 'p12'
       ? bomerSimpleGallery
-      : [
+      : product.id === 'p25'
+        ? sofiaSimpleGallery
+        : [
           ...(localImage ? [{ url: localImage, color: null }] : []),
           ...uploadedImages,
         ].filter((image, index, allImages) =>
