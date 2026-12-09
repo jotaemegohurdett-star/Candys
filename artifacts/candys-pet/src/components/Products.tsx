@@ -645,6 +645,16 @@ function ProductCard({
   const currentGalleryImage = galleryImages[safeGalleryIndex] ?? { url: '', color: null };
   const displayImage = currentGalleryImage.url;
   const currentImageColor = currentGalleryImage.color;
+  const productImageClass = product.id === 'p12'
+    ? 'object-cover scale-[1.12]'
+    : product.id === 'p26'
+      ? 'object-contain scale-[1.18] transition-transform duration-500'
+      : 'object-contain';
+  const productImageStageStyle = product.id === 'p26'
+    ? {
+        background: 'radial-gradient(ellipse at 50% 42%, #fff 0%, #f6f2ea 68%, #e8e1d5 100%)',
+      }
+    : undefined;
   const selectedColorHasPhoto = Boolean(
     selectedColor && galleryImages.some(image =>
       normalizeGalleryColor(image.color) === normalizeGalleryColor(selectedColor),
@@ -757,12 +767,13 @@ function ProductCard({
                     ? 'aspect-square sm:aspect-[3/4] bg-white'
                     : 'aspect-[2/3] sm:aspect-[3/4] bg-gray-100'
                 }`}
+                style={productImageStageStyle}
               >
                 {displayImage ? (
                   <img
                     src={displayImage}
                     alt={`${product.name}${currentImageColor ? ` color ${currentImageColor}` : ''} — portamascotas tipo banano para perros y gatos`}
-                    className={`w-full h-full ${product.id === 'p12' ? 'object-cover' : 'object-contain'}`}
+                    className={`w-full h-full ${productImageClass}`}
                     loading="lazy"
                     decoding="async"
                     style={product.id === 'p12' ? { objectPosition: BOMBER_SIMPLE_FOCUS[currentImageColor ?? ''] ?? 'center 58%' } : undefined}
@@ -854,13 +865,13 @@ function ProductCard({
             onTouchStart={handleGalleryTouchStart}
             onTouchEnd={handleGalleryTouchEnd}
             onTouchCancel={() => { galleryTouchStartRef.current = null; }}
-            style={{ touchAction: 'pan-y' }}
+            style={{ touchAction: 'pan-y', ...productImageStageStyle }}
           >
             {displayImage ? (
               <img
                 src={displayImage}
                 alt={`${product.name}${currentImageColor ? ` — color ${currentImageColor}` : ''} — porta mascota tipo banano y bolso manos libres para perros y gatos, hecho a mano en Chile`}
-                className={`w-full h-full absolute inset-0 ${product.id === 'p12' ? 'object-cover' : 'object-contain'}`}
+                className={`w-full h-full absolute inset-0 ${productImageClass}`}
                 style={{ objectPosition: product.id === 'p12' ? BOMBER_SIMPLE_FOCUS[currentImageColor ?? ''] ?? 'center 58%' : 'center' }}
               />
             ) : (
