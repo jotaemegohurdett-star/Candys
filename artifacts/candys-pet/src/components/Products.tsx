@@ -733,7 +733,13 @@ function ProductCard({
           >
             <div className="flex flex-col h-full">
               {/* Image */}
-              <div className="relative aspect-[2/3] sm:aspect-[3/4] overflow-hidden bg-gray-100">
+              <div
+                className={`relative overflow-hidden ${
+                  product.id === 'p25'
+                    ? 'aspect-square sm:aspect-[3/4] bg-white'
+                    : 'aspect-[2/3] sm:aspect-[3/4] bg-gray-100'
+                }`}
+              >
                 {displayImage ? (
                   <img
                     src={displayImage}
