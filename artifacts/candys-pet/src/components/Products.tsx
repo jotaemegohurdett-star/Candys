@@ -63,15 +63,12 @@ const BOMBER_SIMPLE_FOCUS: Record<string, string> = {
 
 const SOFIA_SIMPLE_PHOTOS = [
   { color: 'Mostaza', filename: 'sofia-simple-mostaza-01.jpg' },
-  { color: 'Mostaza', filename: 'sofia-simple-mostaza-02.jpg' },
-  { color: 'Celeste cielo', filename: 'sofia-simple-celeste-01.jpg' },
   { color: 'Verde botella', filename: 'sofia-simple-verde-01.jpg' },
-  { color: 'Verde botella', filename: 'sofia-simple-verde-02.jpg' },
-  { color: 'Lila', filename: 'sofia-simple-lila-01.jpg' },
-  { color: 'Lila', filename: 'sofia-simple-lila-02.jpg' },
-  { color: 'Fucsia', filename: 'sofia-simple-fucsia-01.jpg' },
+  { color: 'Celeste cielo', filename: 'sofia-simple-celeste-01.jpg' },
   { color: 'Beige', filename: 'sofia-simple-beige-01.jpg' },
   { color: 'Turquesa', filename: 'sofia-simple-turquesa-01.jpg' },
+  { color: 'Lila', filename: 'sofia-simple-lila-01.jpg' },
+  { color: 'Fucsia', filename: 'sofia-simple-fucsia-01.jpg' },
 ] as const;
 
 const normalizeGalleryColor = (color: string | null | undefined) =>
@@ -130,8 +127,8 @@ const KNOWN_PRODUCTS = [
     description: 'Tela Sofía liviana y semi elasticada, con cinta interior de seguridad y mosquetón para anclar al arnés.',
     image: '',
     imgPosition: 'center',
-    colors: ['Mostaza', 'Celeste cielo', 'Verde botella', 'Lila', 'Fucsia', 'Beige', 'Turquesa'],
-    colorSwatches: ['#C99A24', '#8ECBE5', '#204D3A', '#B9A0D6', '#D72B88', '#DCCBB0', '#2DB6B0'],
+    colors: ['Mostaza', 'Verde botella', 'Celeste cielo', 'Beige', 'Turquesa', 'Lila', 'Fucsia'],
+    colorSwatches: ['#C99A24', '#204D3A', '#8ECBE5', '#DCCBB0', '#2DB6B0', '#B9A0D6', '#D72B88'],
     features: [
       'Tela Sofía liviana y semi elasticada',
       'Cinta de seguridad interior y mosquetón',
@@ -627,27 +624,10 @@ function ProductCard({
       })
     : [];
   const sofiaSimpleGallery = product.id === 'p25'
-    ? (() => {
-        const hasCompletePhotoCoverage = product.colors.every(color =>
-          uploadedImages.some(image =>
-            normalizeGalleryColor(image.color) === normalizeGalleryColor(color),
-          ),
-        );
-        return product.colors.flatMap(color => {
-          const matchingImages = uploadedImages.filter(image =>
-            normalizeGalleryColor(image.color) === normalizeGalleryColor(color),
-          );
-          const attachedImages = hasCompletePhotoCoverage
-            ? []
-            : SOFIA_SIMPLE_PHOTOS
-                .filter(image => normalizeGalleryColor(image.color) === normalizeGalleryColor(color))
-                .map(image => ({
-                  url: `${import.meta.env.BASE_URL}catalog-recovered/${image.filename}`,
-                  color: image.color,
-                }));
-          return [...matchingImages, ...attachedImages];
-        });
-      })()
+    ? SOFIA_SIMPLE_PHOTOS.map(({ color, filename }) => ({
+        url: `${import.meta.env.BASE_URL}catalog-recovered/${filename}`,
+        color,
+      }))
     : [];
   const galleryImages = product.id === 'p26'
     ? PREMIUM_GALLERY
