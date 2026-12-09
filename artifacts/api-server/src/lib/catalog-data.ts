@@ -7,7 +7,7 @@ export const CANONICAL_MODELS = {
   p25: {
     name: "Porta mascota Sofía simple",
     aliases: ["p7", "p17", "p29", "p30", "p31", "p32", "p33", "p34"],
-    colors: ["Mostaza", "Ocre", "Celeste cielo", "Verde botella", "Lila", "Fucsia", "Beige", "Turquesa"],
+    colors: ["Mostaza", "Celeste cielo", "Verde botella", "Lila", "Fucsia", "Beige", "Turquesa"],
   },
   p26: {
     name: "Porta mascota Premium — 3 medidas de seguridad",

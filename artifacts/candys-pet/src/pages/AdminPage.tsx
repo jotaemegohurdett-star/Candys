@@ -1189,7 +1189,7 @@ function PricesTab({ products }: { products: Product[] }) {
 const DEFAULT_IMAGE_COLORS = ['Rosa', 'Rosa Chicle', 'Lila', 'Azul Cielo', 'Azul Rey', 'Azul Marino', 'Azul Celeste', 'Negro', 'Gris', 'Gris Marengo', 'Marino', 'Café'];
 const PRODUCT_IMAGE_COLORS: Record<string, string[]> = {
   p12: ['Rosado', 'Negro', 'Crudo', 'Chocolate'],
-  p25: ['Mostaza', 'Ocre', 'Celeste cielo', 'Verde botella', 'Lila', 'Fucsia', 'Beige', 'Turquesa'],
+  p25: ['Mostaza', 'Celeste cielo', 'Verde botella', 'Lila', 'Fucsia', 'Beige', 'Turquesa'],
   p26: ['Celeste cielo', 'Lila', 'Mostaza', 'Fucsia', 'Verde botella', 'Beige', 'Negro', 'Chocolate', 'Crudo', 'Gris', 'Turquesa'],
   p7: ['Celeste cielo'],
   p17: ['Fucsia'],
