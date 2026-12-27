@@ -10,10 +10,6 @@
   },
   "routes": [
     {
-      "src": "/api/(.*)",
-      "dest": "https://candy-pet.replit.app/api/$1"
-    },
-    {
       "handle": "filesystem"
     },
     {
