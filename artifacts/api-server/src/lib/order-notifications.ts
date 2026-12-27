@@ -93,21 +93,39 @@ async function sendEmail(input: {
   text: string;
   html: string;
 }): Promise<void> {
-  const response = await new ReplitConnectors().proxy("resend", "/emails", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Idempotency-Key": `candyspet-order-${input.orderId}-${input.kind}`,
-    },
-    body: JSON.stringify({
-      from: SENDER,
-      to: input.to,
-      reply_to: REPLY_TO,
-      subject: input.subject,
-      text: input.text,
-      html: input.html,
-    }),
+  const headers = {
+    "Content-Type": "application/json",
+    "Idempotency-Key": `candyspet-order-${input.orderId}-${input.kind}`,
+  };
+  const body = JSON.stringify({
+    from: SENDER,
+    to: input.to,
+    reply_to: REPLY_TO,
+    subject: input.subject,
+    text: input.text,
+    html: input.html,
   });
+  const resendApiKey = process.env["RESEND_API_KEY"]?.trim();
+
+  let response: Response;
+  if (resendApiKey) {
+    response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        ...headers,
+        Authorization: `Bearer ${resendApiKey}`,
+      },
+      body,
+    });
+  } else if (process.env["VERCEL"]) {
+    throw new Error("RESEND_API_KEY must be configured when hosted on Vercel");
+  } else {
+    response = await new ReplitConnectors().proxy("resend", "/emails", {
+      method: "POST",
+      headers,
+      body,
+    });
+  }
 
   if (!response.ok) {
     logger.error(

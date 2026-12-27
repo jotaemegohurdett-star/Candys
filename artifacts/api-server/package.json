@@ -11,7 +11,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:pricing": "esbuild src/lib/catalog-pricing.test.ts --bundle --platform=node --format=esm --outfile=dist/pricing.test.mjs && node --test dist/pricing.test.mjs",
     "test:payment": "esbuild src/lib/mercadopago-webhook.test.ts --bundle --platform=node --format=esm --outfile=dist/payment.test.mjs && node --test dist/payment.test.mjs",
-    "test:checkout": "esbuild src/lib/checkout-schema.test.ts --bundle --platform=node --format=esm --outfile=dist/checkout-schema.test.mjs && node --test dist/checkout-schema.test.mjs"
+    "test:checkout": "esbuild src/lib/checkout-schema.test.ts --bundle --platform=node --format=esm --outfile=dist/checkout-schema.test.mjs && node --test dist/checkout-schema.test.mjs",
+    "test:email": "esbuild src/lib/order-notifications.test.ts --bundle --platform=node --format=esm --external:@replit/connectors-sdk --external:pino --outfile=dist/email.test.mjs && NODE_ENV=production node --test dist/email.test.mjs"
   },
   "dependencies": {
     "@google-cloud/storage": "^7.21.0",
