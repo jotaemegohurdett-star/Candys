@@ -574,7 +574,7 @@ export function CartDrawer() {
                         ))}
                       </div>
                       <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
-                        El despacho gratis sobre $49.900 se mantiene en las regiones actualmente cubiertas.
+                        El despacho gratis sobre $49.900 aplica en las regiones habilitadas, excepto Metropolitana y VI.
                       </p>
                       {shippingProvider === 'paket' && (
                         <p className="mt-2 rounded-lg bg-primary/5 px-3 py-2 text-[11px] leading-relaxed text-foreground/75">

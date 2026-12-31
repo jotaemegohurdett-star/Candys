@@ -22,8 +22,6 @@ const AUSTRAL_REGIONS = new Set([
   "Región de Magallanes y de la Antártica Chilena",
 ]);
 const FREE_SHIPPING_REGIONS = new Set([
-  "Región Metropolitana",
-  "Región del Libertador General Bernardo O'Higgins",
   "Región del Maule",
   "Región de Ñuble",
   "Región del Biobío",
@@ -31,6 +29,10 @@ const FREE_SHIPPING_REGIONS = new Set([
   "Región de Los Ríos",
   "Región de Los Lagos",
   "Región de Aysén del General Carlos Ibáñez del Campo",
+]);
+const FIXED_3500_REGIONS = new Set([
+  "Región Metropolitana",
+  "Región del Libertador General Bernardo O'Higgins",
 ]);
 const SHIPPING_RATES: Record<ShippingCoverage, Record<ShippingDeliveryType, number>> = {
   "center-south": { branch: 3960, home: 4150 },
@@ -71,6 +73,7 @@ export function calculateShippingCost(input: {
 }): number {
   const coverage = getShippingCoverage(input.region);
   if (!coverage) throw new CheckoutError("INVALID_SHIPPING", "La región de despacho no está cubierta.");
+  if (FIXED_3500_REGIONS.has(input.region)) return 3500;
   if (input.subtotal > 49900 && FREE_SHIPPING_REGIONS.has(input.region)) return 0;
   return SHIPPING_RATES[coverage][input.deliveryType];
 }

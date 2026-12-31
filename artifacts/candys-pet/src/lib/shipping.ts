@@ -3,7 +3,7 @@ import paketLogo from '@assets/logo_1791147632345.png';
 
 export const FREE_SHIPPING_THRESHOLD = 49900;
 export const SHIPPING_RATE_COPY =
-  'Tarifas fijas para paquete XS (hasta 850 g y aprox. 20 × 10 × 10 cm). Elige tu región y despacho a domicilio o sucursal para ver el valor. El despacho gratis sobre $49.900 sigue vigente solo en las regiones que ya lo tenían.';
+  'Tarifas para paquete XS (hasta 850 g y aprox. 20 × 10 × 10 cm). En la Región Metropolitana y la VI Región, el despacho cuesta $3.500 con Paket o Starken, a domicilio o sucursal. En las demás regiones, elige región y modalidad para ver el valor.';
 
 export const CHILE_REGIONS = [
   'Región de Arica y Parinacota',
@@ -25,8 +25,6 @@ export const CHILE_REGIONS = [
 ] as const;
 
 const FREE_SHIPPING_REGIONS = new Set<string>([
-  'Región Metropolitana',
-  "Región del Libertador General Bernardo O'Higgins",
   'Región del Maule',
   'Región de Ñuble',
   'Región del Biobío',
@@ -34,6 +32,10 @@ const FREE_SHIPPING_REGIONS = new Set<string>([
   'Región de Los Ríos',
   'Región de Los Lagos',
   'Región de Aysén del General Carlos Ibáñez del Campo',
+]);
+const FIXED_3500_REGIONS = new Set<string>([
+  'Región Metropolitana',
+  "Región del Libertador General Bernardo O'Higgins",
 ]);
 
 export type DeliveryType = 'home' | 'branch';
@@ -84,6 +86,7 @@ export function getShippingCost(
 ): number | null {
   const coverage = getShippingCoverage(region);
   if (!coverage || !deliveryType) return null;
+  if (FIXED_3500_REGIONS.has(region)) return 3500;
   if (productSubtotal > FREE_SHIPPING_THRESHOLD && isFreeShippingRegion(region)) return 0;
   return MONTAÑA_SHIPPING_RATES[coverage][deliveryType];
 }
