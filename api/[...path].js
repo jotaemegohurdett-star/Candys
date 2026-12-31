@@ -11,6 +11,14 @@ const appPromise = import("./vercel-bundle.mjs").then(
 );
 
 export default async function handler(req, res) {
+  const originalApiPath = req.query?.__apiPath;
+  if (typeof originalApiPath === "string") {
+    const rewrittenUrl = new URL(req.url || "/", "http://vercel.local");
+    rewrittenUrl.searchParams.delete("__apiPath");
+    const query = rewrittenUrl.searchParams.toString();
+    req.url = "/api/" + originalApiPath + (query ? "?" + query : "");
+  }
+
   const app = await appPromise;
   return app(req, res);
 }

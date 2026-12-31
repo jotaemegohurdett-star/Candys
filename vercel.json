@@ -10,6 +10,10 @@
   },
   "routes": [
     {
+      "src": "/api/(.*)",
+      "dest": "/api/[...path].js?__apiPath=$1"
+    },
+    {
       "handle": "filesystem"
     },
     {
