@@ -20,10 +20,13 @@ export default async function handler(req, res) {
   }
 
   const requestUrl = new URL(req.url || "/", "http://vercel.local");
+  const isTemporaryReplitRead =
+    requestUrl.pathname === "/api/catalog" ||
+    requestUrl.pathname === "/api/stock" ||
+    requestUrl.pathname.startsWith("/api/storage/objects/uploads/");
   if (
     req.method === "GET" &&
-    (requestUrl.pathname === "/api/catalog" ||
-      requestUrl.pathname === "/api/stock")
+    isTemporaryReplitRead
   ) {
     try {
       const upstreamUrl = new URL(
