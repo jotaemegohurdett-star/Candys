@@ -16,7 +16,34 @@ export default async function handler(req, res) {
     const rewrittenUrl = new URL(req.url || "/", "http://vercel.local");
     rewrittenUrl.searchParams.delete("__apiPath");
     const query = rewrittenUrl.searchParams.toString();
-    req.url = "/api/" + originalApiPath + (query ? "?" + query : "");
+    req.url = `/api/${originalApiPath}${query ? `?${query}` : ""}`;
+  }
+
+  const requestUrl = new URL(req.url || "/", "http://vercel.local");
+  if (
+    req.method === "GET" &&
+    (requestUrl.pathname === "/api/catalog" ||
+      requestUrl.pathname === "/api/stock")
+  ) {
+    try {
+      const upstreamUrl = new URL(
+        `https://candy-pet.replit.app${requestUrl.pathname}`,
+      );
+      upstreamUrl.search = requestUrl.search;
+      const upstream = await fetch(upstreamUrl);
+      const contentType = upstream.headers.get("content-type");
+      if (contentType) res.setHeader("Content-Type", contentType);
+      res.setHeader("Cache-Control", "no-store");
+      res.statusCode = upstream.status;
+      res.end(Buffer.from(await upstream.arrayBuffer()));
+      return;
+    } catch {
+      res.statusCode = 502;
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.setHeader("Cache-Control", "no-store");
+      res.end(JSON.stringify({ error: "CATALOG_SOURCE_UNAVAILABLE" }));
+      return;
+    }
   }
 
   const app = await appPromise;
