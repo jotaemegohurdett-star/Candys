@@ -44,24 +44,35 @@ test("browser price, title and currency are not authoritative", () => {
   assert.equal(priced.title, "Bolso nuevo · Talla M");
 });
 
-test("shipping uses the fixed Montaña rates by coverage and delivery choice", () => {
-  const atHome = { method: "shipping", region: "Región de Atacama", deliveryType: "home" } as const;
+test("Magallanes keeps the fixed Montaña rates by delivery choice", () => {
+  const atHome = {
+    method: "shipping",
+    region: "Región de Magallanes y de la Antártica Chilena",
+    deliveryType: "home",
+  } as const;
   const atBranch = { ...atHome, deliveryType: "branch" } as const;
-  const north = { ...atHome, region: "Región de Arica y Parinacota" } as const;
-  const austral = { ...atHome, region: "Región de Magallanes y de la Antártica Chilena" } as const;
 
-  assert.equal(priceCheckout([item(), shipping], settings, stocks, atHome)[1].unit_price, 4150);
-  assert.equal(priceCheckout([item(), shipping], settings, stocks, atBranch)[1].unit_price, 3960);
-  assert.equal(priceCheckout([item(), shipping], settings, stocks, north)[1].unit_price, 5030);
-  assert.equal(priceCheckout([item(), shipping], settings, stocks, { ...north, deliveryType: "branch" })[1].unit_price, 4770);
-  assert.equal(priceCheckout([item(), shipping], settings, stocks, austral)[1].unit_price, 5300);
-  assert.equal(priceCheckout([item(), shipping], settings, stocks, { ...austral, deliveryType: "branch" })[1].unit_price, 5050);
+  assert.equal(priceCheckout([item(), shipping], settings, stocks, atHome)[1].unit_price, 5300);
+  assert.equal(priceCheckout([item(), shipping], settings, stocks, atBranch)[1].unit_price, 5050);
 });
 
-test("Metropolitana and VI charge a fixed $3,500 for home or branch, including above the free-shipping threshold", () => {
+test("regions I through XI charge a fixed $3,500 for home or branch", () => {
   const regions = [
+    "Región de Arica y Parinacota",
+    "Región de Tarapacá",
+    "Región de Antofagasta",
+    "Región de Atacama",
+    "Región de Coquimbo",
+    "Región de Valparaíso",
     "Región Metropolitana",
     "Región del Libertador General Bernardo O'Higgins",
+    "Región del Maule",
+    "Región de Ñuble",
+    "Región del Biobío",
+    "Región de La Araucanía",
+    "Región de Los Ríos",
+    "Región de Los Lagos",
+    "Región de Aysén del General Carlos Ibáñez del Campo",
   ];
   for (const region of regions) {
     for (const deliveryType of ["home", "branch"] as const) {
@@ -74,15 +85,15 @@ test("Metropolitana and VI charge a fixed $3,500 for home or branch, including a
   }
 });
 
-test("existing free-shipping promotion remains only in its covered regions", () => {
-  const home = { method: "shipping", region: "Región Metropolitana", deliveryType: "home" } as const;
-  const outsidePromo = { ...home, region: "Región de Arica y Parinacota" } as const;
-  assert.equal(priceCheckout([item({ size: "L", quantity: 2 }), shipping], settings, stocks, home)[1].unit_price, 3500);
-  assert.equal(priceCheckout([item({ quantity: 2 }), shipping], settings, stocks, home)[1].unit_price, 3500);
-  assert.equal(priceCheckout([item(), shipping], { ...settings, price_p5_m: "49900" }, stocks, home)[1].unit_price, 3500);
-  assert.equal(priceCheckout([item({ size: "L", quantity: 2 }), shipping], settings, stocks, outsidePromo)[1].unit_price, 5030);
-  const maule = { ...home, region: "Región del Maule" } as const;
-  assert.equal(priceCheckout([item({ size: "L", quantity: 2 }), shipping], settings, stocks, maule)[1].unit_price, 0);
+test("Magallanes keeps the existing austral rates and has no free-shipping override", () => {
+  const home = {
+    method: "shipping",
+    region: "Región de Magallanes y de la Antártica Chilena",
+    deliveryType: "home",
+  } as const;
+  const branch = { ...home, deliveryType: "branch" } as const;
+  assert.equal(priceCheckout([item({ size: "L", quantity: 2 }), shipping], settings, stocks, home)[1].unit_price, 5300);
+  assert.equal(priceCheckout([item({ size: "L", quantity: 2 }), shipping], settings, stocks, branch)[1].unit_price, 5050);
 });
 
 test("shipping checkout requires an allowed region, modality and matching shipping line", () => {

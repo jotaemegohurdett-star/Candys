@@ -21,7 +21,15 @@ const AUSTRAL_REGIONS = new Set([
   "Región de Aysén del General Carlos Ibáñez del Campo",
   "Región de Magallanes y de la Antártica Chilena",
 ]);
-const FREE_SHIPPING_REGIONS = new Set([
+const FIXED_3500_REGIONS = new Set([
+  "Región de Arica y Parinacota",
+  "Región de Tarapacá",
+  "Región de Antofagasta",
+  "Región de Atacama",
+  "Región de Coquimbo",
+  "Región de Valparaíso",
+  "Región Metropolitana",
+  "Región del Libertador General Bernardo O'Higgins",
   "Región del Maule",
   "Región de Ñuble",
   "Región del Biobío",
@@ -29,10 +37,6 @@ const FREE_SHIPPING_REGIONS = new Set([
   "Región de Los Ríos",
   "Región de Los Lagos",
   "Región de Aysén del General Carlos Ibáñez del Campo",
-]);
-const FIXED_3500_REGIONS = new Set([
-  "Región Metropolitana",
-  "Región del Libertador General Bernardo O'Higgins",
 ]);
 const SHIPPING_RATES: Record<ShippingCoverage, Record<ShippingDeliveryType, number>> = {
   "center-south": { branch: 3960, home: 4150 },
@@ -69,12 +73,10 @@ export function getShippingCoverage(region: string): ShippingCoverage | null {
 export function calculateShippingCost(input: {
   region: string;
   deliveryType: ShippingDeliveryType;
-  subtotal: number;
 }): number {
   const coverage = getShippingCoverage(input.region);
   if (!coverage) throw new CheckoutError("INVALID_SHIPPING", "La región de despacho no está cubierta.");
   if (FIXED_3500_REGIONS.has(input.region)) return 3500;
-  if (input.subtotal > 49900 && FREE_SHIPPING_REGIONS.has(input.region)) return 0;
   return SHIPPING_RATES[coverage][input.deliveryType];
 }
 
@@ -209,7 +211,6 @@ export function priceCheckout(
     ? calculateShippingCost({
         region: fulfillment!.region!,
         deliveryType: fulfillment!.deliveryType!,
-        subtotal,
       })
     : null;
   return normalized.map(item => item.productId === "shipping"

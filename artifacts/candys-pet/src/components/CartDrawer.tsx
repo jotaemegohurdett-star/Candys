@@ -6,7 +6,6 @@ import { useCart } from '../context/CartContext';
 import { WA_NUMBER } from '../lib/constants';
 import {
   CHILE_REGIONS,
-  FREE_SHIPPING_THRESHOLD,
   SHIPPING_PROVIDERS,
   SHIPPING_COVERAGE_LABELS,
   getEstimatedDeliveryBusinessDays,
@@ -120,14 +119,13 @@ export function CartDrawer() {
   // Retiro presencial nunca paga despacho
   const shippingRequested = wantsShipping && paymentMethod !== 'presencial';
   const shippingCost = shippingRequested
-    ? getShippingCost(delivery.region, delivery.deliveryType, totalPrice)
+    ? getShippingCost(delivery.region, delivery.deliveryType)
     : 0;
   const shippingCoverage = delivery.region ? getShippingCoverage(delivery.region) : null;
   const estimatedDeliveryDays = shippingRequested
     ? getEstimatedDeliveryBusinessDays(delivery.region)
     : null;
   const needsShippingSelection = shippingRequested && (!delivery.region || !delivery.deliveryType);
-  const freeShipping = shippingRequested && shippingCost === 0;
   const grandTotal = totalPrice + (shippingCost ?? 0);
 
   const handleSetPaymentMethod = (m: PaymentMethod) => {
@@ -150,9 +148,7 @@ export function CartDrawer() {
       }
       if (shippingRequested) {
         const provider = SHIPPING_PROVIDERS.find((option) => option.id === shippingProvider);
-        message += freeShipping
-          ? `- Despacho con ${provider?.name ?? 'transportista seleccionado'} — GRATIS (compra sobre $49.900)\n`
-          : `- Despacho ${delivery.deliveryType === 'branch' ? 'a sucursal' : 'a domicilio'} con ${provider?.name ?? 'transportista seleccionado'} — $${(shippingCost ?? 0).toLocaleString('es-CL')}\n`;
+        message += `- Despacho ${delivery.deliveryType === 'branch' ? 'a sucursal' : 'a domicilio'} con ${provider?.name ?? 'transportista seleccionado'} — $${(shippingCost ?? 0).toLocaleString('es-CL')}\n`;
         if (delivery.address) message += `Sucursal/dirección: ${delivery.address}\n`;
         if (delivery.comuna) message += `Comuna: ${delivery.comuna}\n`;
         if (delivery.region) message += `Región: ${delivery.region}\n`;
@@ -175,7 +171,7 @@ export function CartDrawer() {
 
       return `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(message)}`;
     },
-    [items, grandTotal, freeShipping, shippingRequested, shippingProvider, shippingCost, delivery, estimatedDeliveryDays],
+    [items, grandTotal, shippingRequested, shippingProvider, shippingCost, delivery, estimatedDeliveryDays],
   );
 
   const handleMpCheckout = useCallback(async () => {
@@ -514,9 +510,7 @@ export function CartDrawer() {
                         <span className="font-bold">
                           {!delivery.region || !delivery.deliveryType
                             ? delivery.region ? 'Elige domicilio o sucursal' : 'Según región'
-                            : freeShipping
-                              ? 'Gratis'
-                              : `+$${shippingCost?.toLocaleString('es-CL')}`}
+                            : `+$${shippingCost?.toLocaleString('es-CL')}`}
                         </span>
                         <span
                           className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors ${
@@ -574,7 +568,7 @@ export function CartDrawer() {
                         ))}
                       </div>
                       <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
-                        El despacho gratis sobre $49.900 aplica en las regiones habilitadas, excepto Metropolitana y VI.
+                        Tarifa fija de $3.500 hasta la XI Región para Paket y Starken, a domicilio o sucursal. Magallanes (XII) conserva la tarifa según entrega.
                       </p>
                       {shippingProvider === 'paket' && (
                         <p className="mt-2 rounded-lg bg-primary/5 px-3 py-2 text-[11px] leading-relaxed text-foreground/75">
@@ -596,9 +590,7 @@ export function CartDrawer() {
                         <span>
                            {!delivery.region || !delivery.deliveryType
                              ? 'Selecciona región y entrega'
-                             : freeShipping
-                               ? 'Gratis'
-                               : `+$${shippingCost?.toLocaleString('es-CL')}`}
+                             : `+$${shippingCost?.toLocaleString('es-CL')}`}
                         </span>
                       </div>
                     )}
