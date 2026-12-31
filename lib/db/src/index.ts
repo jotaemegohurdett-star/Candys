@@ -6,13 +6,16 @@ import * as schema from "./schema";
 
 const { Pool } = pg;
 
-// Vercel's Supabase integration provides POSTGRES_URL for the connected
-// production database. Keep DATABASE_URL as the local Replit fallback.
-const connectionString = process.env["POSTGRES_URL"] || process.env["DATABASE_URL"];
+// The Vercel-only override points to the verified Supabase project. Keep the
+// integration-provided POSTGRES_URL as fallback and DATABASE_URL for Replit dev.
+const connectionString =
+  process.env["VERCEL_SUPABASE_DATABASE_URL"] ||
+  process.env["POSTGRES_URL"] ||
+  process.env["DATABASE_URL"];
 
 if (!connectionString) {
   throw new Error(
-    "POSTGRES_URL or DATABASE_URL must be set. Did you forget to provision a database?",
+    "VERCEL_SUPABASE_DATABASE_URL, POSTGRES_URL, or DATABASE_URL must be set. Did you forget to provision a database?",
   );
 }
 
