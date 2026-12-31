@@ -10,6 +10,10 @@
   },
   "routes": [
     {
+      "src": "/api/(healthz|catalog|stock)$",
+      "dest": "https://candys-pet.vercel.app/api/$1"
+    },
+    {
       "handle": "filesystem"
     },
     {
